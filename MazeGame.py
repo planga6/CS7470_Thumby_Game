@@ -1,5 +1,6 @@
 import time
 import thumby
+import math
 
 thumby.display.setFPS(60)
 
@@ -58,6 +59,30 @@ wall3 = bytearray([3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3])
 wall3Sprite = thumby.Sprite(20,2,wall3,15,18,key=0)
 
 walls = [wall1Sprite, wall2Sprite, wall3Sprite]
+
+Monster = bytearray([177, 109, 62, 60, 62, 109, 177])
+MonsterSprite = thumby.Sprite(7, 7, Monster, 26, 7, key=0)
+
+MONSTER_MIN_X = 18 # left boundary
+MONSTER_MAX_X = 40 # right boundary
+MONSTER_BASE_Y = 5  # vertical center for bobbing up / down
+MONSTER_SPEED = 0.1
+monster_x = 28
+monster_dir = 1 # 1 is right, -1 is left
+monster_t = 0
+
+def update_monster():
+    global monster_x, monster_dir, monster_t
+    monster_x += monster_dir * MONSTER_SPEED
+    monster_t += 0.2
+
+    # If reach bounds, change direction and flip sprite
+    if monster_x >= MONSTER_MAX_X:
+        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MAX_X, -1, 1
+    elif monster_x <= MONSTER_MIN_X:
+        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MIN_X, 1, 0
+
+    MonsterSprite.x, MonsterSprite.y = monster_x, int(math.sin(monster_t) * 3 + MONSTER_BASE_Y)
 
 def checkWall(x, y, walls):
     for wall in walls:
@@ -181,9 +206,12 @@ def run_game_logic():
             PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
 
+    update_monster()
+
     thumby.display.drawSprite(wall1Sprite)
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
+    thumby.display.drawSprite(MonsterSprite)
     thumby.display.drawSprite(PlayerSprite)
 
     if immune:
