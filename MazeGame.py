@@ -1,70 +1,265 @@
+import time
 import thumby
+import math
 
 thumby.display.setFPS(60)
 
+# --- GAME STATES ---
+STATE_MAIN_MENU = 0
+STATE_INSTRUCTIONS = 1
+STATE_SETTINGS = 2
+STATE_PLAYING = 3
+current_state = STATE_MAIN_MENU
+
+# --- MENU & SETTINGS VARIABLES ---
+menu_selection = 0
+visibility_levels = ["Dim", "Normal", "Bright"]
+visibility_index = 1
+
+instruction_lines = [
+    "--- OBJECTIVE ---",
+    "Get through maze!",
+    "Avoid obstacles!",
+    "-----------------",
+    "--- CONTROLS ---",
+    "D-Pad: Move",
+    "B: Stealth/Immune",
+    "-----------------",
+    "Press B to Back"
+]
+scroll_offset = 0
+max_scroll = max(0, len(instruction_lines) - 4)
+
+# --- PARTNER'S GAME ASSETS & VARIABLES ---
 Playerup = bytearray([0,60,118,126,126,118,60,0])
 Playerdown = bytearray([0,60,110,126,126,110,60,0])
 Playerleft = bytearray([0,60,126,90,126,126,60,0])
 Playerright = bytearray([0,60,126,126,90,126,60,0])
 
-PlayerSprite = thumby.Sprite(7, 7,Playerup, key=0)
-
+PlayerSprite = thumby.Sprite(7, 7, Playerup, key=0)
 PlayerSprite.x = -1
 PlayerSprite.y = 33
 
-move_speed = 0.5 #speed of player
+move_speed = 0.5
 
-wall1= bytearray([255,255,255,255,15,15])
-wall1Sprite = thumby.Sprite(2,20,wall1,25,20,key = 0)
+IMMUNE_DURATION = 3000          
+IMMUNE_COOLDOWN = 10000         
+BAR_WIDTH = 72                  
+immune = False                  
+immune_start = 0                
+cooldown_end = time.ticks_ms()  
 
-wall2= bytearray([255,255,255,255,15,15])
-wall2Sprite = thumby.Sprite(2,20,wall2,50,0,key = 0)
+wall1 = bytearray([255,255,255,255,15,15])
+wall1Sprite = thumby.Sprite(2,20,wall1,25,20,key=0)
+
+wall2 = bytearray([255,255,255,255,15,15])
+wall2Sprite = thumby.Sprite(2,20,wall2,50,0,key=0)
 
 wall3 = bytearray([3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3])
-wall3Sprite = thumby.Sprite(20,2,wall3,15,18,key = 0)
+wall3Sprite = thumby.Sprite(20,2,wall3,15,18,key=0)
 
+walls = [wall1Sprite, wall2Sprite, wall3Sprite]
 
-walls = [wall1Sprite,wall2Sprite,wall3Sprite]
+fullheart = bytearray([14,31,62,124,62,31,14])
+twoheart= bytearray([10,17,34,124,62,31,14])
+oneheart = bytearray([10,17,34,68,34,31,14])
+noheart = bytearray([10,17,34,68,34,17,10])
 
-def checkWall(x,y,walls): #checking wall collisions
-    
-    for wall in walls: 
+heartSprite = thumby.Sprite(7,7, fullheart+twoheart+oneheart+noheart, 64,31,key=0)
+
+heartctr = 0
+
+Monster = bytearray([177, 109, 62, 60, 62, 109, 177])
+MonsterSprite = thumby.Sprite(7, 7, Monster, 26, 7, key=0)
+
+MONSTER_MIN_X = 18 # left boundary
+MONSTER_MAX_X = 40 # right boundary
+MONSTER_BASE_Y = 5  # vertical center for bobbing up / down
+MONSTER_SPEED = 0.1
+monster_x = 28
+monster_dir = 1 # 1 is right, -1 is left
+monster_t = 0
+
+def hearts(): #Showing the hearts
+    global heartctr
+    thumby.display.drawSprite(heartSprite)
+    if thumby.buttonA.pressed():
+        heartctr += 1
+        heartSprite.setFrame(heartctr)
+        time.sleep(0.1)
+        
+
+def update_monster():
+    global monster_x, monster_dir, monster_t
+    monster_x += monster_dir * MONSTER_SPEED
+    monster_t += 0.2
+
+    # If reach bounds, change direction and flip sprite
+    if monster_x >= MONSTER_MAX_X:
+        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MAX_X, -1, 1
+    elif monster_x <= MONSTER_MIN_X:
+        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MIN_X, 1, 0
+
+    MonsterSprite.x, MonsterSprite.y = monster_x, int(math.sin(monster_t) * 3 + MONSTER_BASE_Y)
+
+def checkWall(x, y, walls):
+    for wall in walls:
         if (x + 7 > wall.x and x < wall.x + wall.width and y + 7 > wall.y and y < wall.y + wall.height):
             return True
+    return False
 
-    return False 
+# --- MENU HANDLERS ---
+def handle_main_menu_input():
+    global current_state, menu_selection, scroll_offset
+    if thumby.buttonU.pressed():
+        menu_selection = max(0, menu_selection - 1)
+        time.sleep(0.15)
+    if thumby.buttonD.pressed():
+        menu_selection = min(2, menu_selection + 1)
+        time.sleep(0.15)
+        
+    if thumby.buttonA.pressed():
+        if menu_selection == 0:
+            current_state = STATE_PLAYING
+        elif menu_selection == 1:
+            scroll_offset = 0
+            current_state = STATE_INSTRUCTIONS
+        elif menu_selection == 2:
+            current_state = STATE_SETTINGS
+        time.sleep(0.2)
+
+def draw_main_menu():
+    thumby.display.fill(0)
+    thumby.display.drawText("8-BIT MAZE", 4, 1, 1)
     
-# Main loop
-while(1):
-    thumby.display.fill(0) # Fill canvas to black
+    ptr_0 = ">" if menu_selection == 0 else " "
+    ptr_1 = ">" if menu_selection == 1 else " "
+    ptr_2 = ">" if menu_selection == 2 else " "
     
+    thumby.display.drawText(ptr_0 + "Start", 10, 11, 1)
+    thumby.display.drawText(ptr_1 + "Goal/Help", 10, 21, 1)
+    thumby.display.drawText(ptr_2 + "Visibility", 10, 31, 1)
+    thumby.display.update()
+
+def handle_instructions_input():
+    global current_state, scroll_offset
+    if thumby.buttonU.pressed():
+        scroll_offset = max(0, scroll_offset - 1)
+        time.sleep(0.15)
+    if thumby.buttonD.pressed():
+        scroll_offset = min(max_scroll, scroll_offset + 1)
+        time.sleep(0.15)
+    if thumby.buttonB.pressed():
+        current_state = STATE_MAIN_MENU
+        time.sleep(0.2)
+
+def draw_instructions():
+    thumby.display.fill(0)
+    for i in range(4):
+        line_idx = scroll_offset + i
+        if line_idx < len(instruction_lines):
+            y_pos = 1 + (i * 10)
+            thumby.display.drawText(instruction_lines[line_idx], 2, y_pos, 1)
+    thumby.display.update()
+
+def handle_settings_input():
+    global current_state, visibility_index
+    if thumby.buttonL.pressed():
+        visibility_index = max(0, visibility_index - 1)
+        time.sleep(0.2)
+    if thumby.buttonR.pressed():
+        visibility_index = min(len(visibility_levels) - 1, visibility_index + 1)
+        time.sleep(0.2)
+    if thumby.buttonB.pressed():
+        current_state = STATE_MAIN_MENU
+        time.sleep(0.2)
+
+def draw_settings():
+    thumby.display.fill(0)
+    thumby.display.drawText("VISIBILITY", 6, 1, 1)
+    thumby.display.drawText("<- Adjust ->", 2, 13, 1)
+    thumby.display.drawText(f"Level: {visibility_levels[visibility_index]}", 2, 23, 1)
+    thumby.display.drawText("B: Back", 2, 33, 1)
+    thumby.display.update()
+
+# --- PARTNER'S GAME LOOP LOGIC ---
+def run_game_logic():
+    global immune, immune_start, cooldown_end, PlayerSprite, current_state
     
-    if (thumby.buttonL.pressed() == True and PlayerSprite.x > -1 ): #Dpad movement
+    thumby.display.fill(0)
+
+    now = time.ticks_ms()
+    ready = not immune and time.ticks_diff(now, cooldown_end) >= 0
+
+    if thumby.buttonB.justPressed():
+        if ready:
+            immune = True
+            immune_start = now
+
+    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+        immune = False
+        cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    if thumby.buttonL.pressed() == True and PlayerSprite.x > -1:
         newx = PlayerSprite.x - move_speed
-        if not checkWall(newx,PlayerSprite.y,walls):
-            PlayerSprite = thumby.Sprite(7, 7,Playerleft,PlayerSprite.x,PlayerSprite.y, key=0)
+        if not checkWall(newx, PlayerSprite.y, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.x = newx
-            
-    if (thumby.buttonR.pressed() == True and PlayerSprite.x < 65): 
+
+    if thumby.buttonR.pressed() == True and PlayerSprite.x < 65:
         newx = PlayerSprite.x + move_speed
-        if not checkWall(newx,PlayerSprite.y,walls):
-            PlayerSprite = thumby.Sprite(7, 7,Playerright,PlayerSprite.x,PlayerSprite.y, key=0)
+        if not checkWall(newx, PlayerSprite.y, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.x = newx
-            
-    if (thumby.buttonU.pressed() == True and PlayerSprite.y > -1):
+
+    if thumby.buttonU.pressed() == True and PlayerSprite.y > -1:
         newy = PlayerSprite.y - move_speed
-        if not checkWall(PlayerSprite.x,newy,walls):
-            PlayerSprite = thumby.Sprite(7, 7,Playerup,PlayerSprite.x,PlayerSprite.y, key=0)
+        if not checkWall(PlayerSprite.x, newy, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
-            
-    if (thumby.buttonD.pressed() == True and PlayerSprite.y < 33 ): 
+
+    if thumby.buttonD.pressed() == True and PlayerSprite.y < 33:
         newy = PlayerSprite.y + move_speed
-        if not checkWall(PlayerSprite.x,newy,walls):
-            PlayerSprite = thumby.Sprite(7, 7,Playerdown,PlayerSprite.x,PlayerSprite.y, key=0)
+        if not checkWall(PlayerSprite.x, newy, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
+
+    update_monster()
 
     thumby.display.drawSprite(wall1Sprite)
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
+    thumby.display.drawSprite(MonsterSprite)
     thumby.display.drawSprite(PlayerSprite)
+    
+    hearts()
+    
+    if immune:
+        remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
+        if remaining > 1000 or (remaining // 100) % 2 == 0:
+            thumby.display.drawRectangle(int(PlayerSprite.x) - 1, int(PlayerSprite.y) - 1, 9, 9, 1)
+        thumby.display.drawLine(0, 0, remaining * BAR_WIDTH // IMMUNE_DURATION, 0, 1)
+    elif time.ticks_diff(now, cooldown_end) < 0:
+        waited = IMMUNE_COOLDOWN - time.ticks_diff(cooldown_end, now)
+        for x in range(0, waited * BAR_WIDTH // IMMUNE_COOLDOWN, 2):
+            thumby.display.setPixel(x, 0, 1)
+    else:
+        thumby.display.drawFilledRectangle(BAR_WIDTH - 2, 0, 2, 2, 1)
+
     thumby.display.update()
+
+# --- MASTER APPLICATION CONTROLLER LOOP ---
+while True:
+    if current_state == STATE_MAIN_MENU:
+        handle_main_menu_input()
+        draw_main_menu()
+    elif current_state == STATE_INSTRUCTIONS:
+        handle_instructions_input()
+        draw_instructions()
+    elif current_state == STATE_SETTINGS:
+        handle_settings_input()
+        draw_settings()
+    elif current_state == STATE_PLAYING:
+        run_game_logic()
+        
+    time.sleep(0.01)
