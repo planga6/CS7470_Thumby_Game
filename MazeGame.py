@@ -30,7 +30,7 @@ instruction_lines = [
 scroll_offset = 0
 max_scroll = max(0, len(instruction_lines) - 4)
 
-# --- PARTNER'S GAME ASSETS & VARIABLES ---
+# --- PLAYER ---
 Playerup = bytearray([0,60,118,126,126,118,60,0])
 Playerdown = bytearray([0,60,110,126,126,110,60,0])
 Playerleft = bytearray([0,60,126,90,126,126,60,0])
@@ -49,6 +49,7 @@ immune = False
 immune_start = 0                
 cooldown_end = time.ticks_ms()  
 
+# --- WALLS ---
 wall1 = bytearray([255,255,255,255,15,15])
 wall1Sprite = thumby.Sprite(2,20,wall1,25,20,key=0)
 
@@ -60,6 +61,13 @@ wall3Sprite = thumby.Sprite(20,2,wall3,15,18,key=0)
 
 walls = [wall1Sprite, wall2Sprite, wall3Sprite]
 
+def checkWall(x, y, walls):
+    for wall in walls:
+        if (x + 7 > wall.x and x < wall.x + wall.width and y + 7 > wall.y and y < wall.y + wall.height):
+            return True
+    return False
+
+# --- HEARTS ---
 fullheart = bytearray([14,31,62,124,62,31,14])
 twoheart= bytearray([10,17,34,124,62,31,14])
 oneheart = bytearray([10,17,34,68,34,31,14])
@@ -69,44 +77,41 @@ heartSprite = thumby.Sprite(7,7, fullheart+twoheart+oneheart+noheart, 64,31,key=
 
 heartctr = 0
 
-Monster = bytearray([177, 109, 62, 60, 62, 109, 177])
-MonsterSprite = thumby.Sprite(7, 7, Monster, 26, 7, key=0)
-
-MONSTER_MIN_X = 18 # left boundary
-MONSTER_MAX_X = 40 # right boundary
-MONSTER_BASE_Y = 5  # vertical center for bobbing up / down
-MONSTER_SPEED = 0.1
-monster_x = 28
-monster_dir = 1 # 1 is right, -1 is left
-monster_t = 0
-
-def hearts(): #Showing the hearts
+def hearts():  # Showing the hearts
     global heartctr
     thumby.display.drawSprite(heartSprite)
     if thumby.buttonA.pressed():
         heartctr += 1
         heartSprite.setFrame(heartctr)
         time.sleep(0.1)
-        
 
-def update_monster():
-    global monster_x, monster_dir, monster_t
-    monster_x += monster_dir * MONSTER_SPEED
-    monster_t += 0.2
+# --- MONSTERS ---
+class Monster:
+    def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir, t):
+        self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
+        self.min_x, self.max_x = min_x, max_x # left and right boundaries
+        self.x, self.y = x, y
+        self.speed = speed
+        self.dir = dir  # 1 is right, -1 is left
+        self.t = t
 
-    # If reach bounds, change direction and flip sprite
-    if monster_x >= MONSTER_MAX_X:
-        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MAX_X, -1, 1
-    elif monster_x <= MONSTER_MIN_X:
-        monster_x, monster_dir, MonsterSprite.mirrorX = MONSTER_MIN_X, 1, 0
+    def update(self):
+        self.x += self.dir * self.speed
+        self.t += 0.2
 
-    MonsterSprite.x, MonsterSprite.y = monster_x, int(math.sin(monster_t) * 3 + MONSTER_BASE_Y)
+        # If reach bounds and change direction
+        if self.x >= self.max_x:
+            self.x, self.dir = self.max_x, -1
+        elif self.x <= self.min_x:
+            self.x, self.dir = self.min_x, 1
 
-def checkWall(x, y, walls):
-    for wall in walls:
-        if (x + 7 > wall.x and x < wall.x + wall.width and y + 7 > wall.y and y < wall.y + wall.height):
-            return True
-    return False
+        # Set position - bob up and down on sine wave
+        self.sprite.x, self.sprite.y = self.x, int(
+            math.sin(self.t) * 3 + self.y)
+
+MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
+monsters = [Monster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0), Monster(
+    MONSTER_BYTE_ARRAY, 30, 50, 40, 30, 0.1, -1, 0)]
 
 # --- MENU HANDLERS ---
 def handle_main_menu_input():
@@ -182,7 +187,7 @@ def draw_settings():
     thumby.display.drawText("B: Back", 2, 33, 1)
     thumby.display.update()
 
-# --- PARTNER'S GAME LOOP LOGIC ---
+# --- GAME LOOP LOGIC ---
 def run_game_logic():
     global immune, immune_start, cooldown_end, PlayerSprite, current_state
     
@@ -224,16 +229,18 @@ def run_game_logic():
             PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
 
-    update_monster()
-
     thumby.display.drawSprite(wall1Sprite)
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
-    thumby.display.drawSprite(MonsterSprite)
     thumby.display.drawSprite(PlayerSprite)
     
     hearts()
-    
+
+    # Update the monster's position and draw them on the screen
+    for monster in monsters:
+        monster.update()
+        thumby.display.drawSprite(monster.sprite)
+
     if immune:
         remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
         if remaining > 1000 or (remaining // 100) % 2 == 0:
