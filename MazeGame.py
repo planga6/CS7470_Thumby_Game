@@ -9,6 +9,8 @@ STATE_MAIN_MENU = 0
 STATE_INSTRUCTIONS = 1
 STATE_SETTINGS = 2
 STATE_PLAYING = 3
+STATE_GAME_OVER = 4
+
 current_state = STATE_MAIN_MENU
 
 # --- MENU & SETTINGS VARIABLES ---
@@ -143,7 +145,7 @@ def draw_main_menu():
     
     thumby.display.drawText(ptr_0 + "Start", 10, 11, 1)
     thumby.display.drawText(ptr_1 + "Goal/Help", 10, 21, 1)
-    thumby.display.drawText(ptr_2 + "Visibility", 10, 31, 1)
+    thumby.display.drawText(ptr_2 + "Settings", 10, 31, 1)
     thumby.display.update()
 
 def handle_instructions_input():
@@ -185,6 +187,22 @@ def draw_settings():
     thumby.display.drawText("<- Adjust ->", 2, 13, 1)
     thumby.display.drawText(f"Level: {visibility_levels[visibility_index]}", 2, 23, 1)
     thumby.display.drawText("B: Back", 2, 33, 1)
+    thumby.display.update()
+
+def handle_game_over_input():
+    global current_state
+    if thumby.buttonA.pressed():
+        current_state = STATE_PLAYING
+        time.sleep(0.2)
+    if thumby.buttonB.pressed():
+        current_state = STATE_MAIN_MENU
+        time.sleep(0.2)
+
+def draw_game_over():
+    thumby.display.fill(0)
+    thumby.display.drawText("GAME OVER", 10, 1, 1)
+    thumby.display.drawText("A: Retry", 2, 20, 1)
+    thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
 # --- GAME LOOP LOGIC ---
@@ -268,5 +286,8 @@ while True:
         draw_settings()
     elif current_state == STATE_PLAYING:
         run_game_logic()
+    elif current_state == STATE_GAME_OVER:
+        handle_game_over_input()
+        draw_game_over()
         
     time.sleep(0.01)
