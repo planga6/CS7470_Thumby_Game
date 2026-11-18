@@ -76,6 +76,16 @@ def checkWall(x, y, walls):
             return True
     return False
 
+
+def collect_stars(player,star):
+ 
+    if (player.x < star.x + 7 and player.x + 7 > star.x and player.y < star.y + 7 and player.y + 7 > star.y):
+        return True
+    
+star1C = False
+star2C = False
+star3C = False
+
 # --- HEARTS ---
 fullheart = bytearray([14,31,62,124,62,31,14])
 twoheart= bytearray([10,17,34,124,62,31,14])
@@ -216,7 +226,7 @@ def draw_game_over():
 
 # --- GAME LOOP LOGIC ---
 def run_game_logic():
-    global immune, immune_start, cooldown_end, PlayerSprite, current_state
+    global immune, immune_start, cooldown_end, PlayerSprite, current_state,star1C,star2C,star3C
     
     thumby.display.fill(0)
 
@@ -260,9 +270,23 @@ def run_game_logic():
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
     thumby.display.drawSprite(PlayerSprite)
-    thumby.display.drawSprite(starSprite1)
-    thumby.display.drawSprite(starSprite2)
-    thumby.display.drawSprite(starSprite3)
+   
+    collect_stars(PlayerSprite,starSprite1)
+    collect_stars(PlayerSprite,starSprite2)
+    collect_stars(PlayerSprite,starSprite3)
+    
+    if collect_stars(PlayerSprite,starSprite1):
+        star1C = True
+    if not star1C:
+        thumby.display.drawSprite(starSprite1)
+    if collect_stars(PlayerSprite,starSprite2):
+        star2C = True
+    if not star2C:
+        thumby.display.drawSprite(starSprite2)
+    if collect_stars(PlayerSprite,starSprite3):
+        star3C = True
+    if not star3C:
+        thumby.display.drawSprite(starSprite3)
     
     hearts()
 
