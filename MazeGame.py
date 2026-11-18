@@ -112,6 +112,8 @@ class Monster:
             math.sin(self.t) * 3 + self.y)
 
 MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
+MONSTER_BYTE_ARRAY_2 = bytearray([115, 113, 0, 69, 64, 79, 7])
+MONSTER_BYTE_ARRAY_3 = bytearray([109, 86, 2, 65, 18, 70, 109])
 monsters = [Monster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0), Monster(
     MONSTER_BYTE_ARRAY, 30, 50, 40, 30, 0.1, -1, 0)]
 
