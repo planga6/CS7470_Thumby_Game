@@ -51,6 +51,13 @@ immune = False
 immune_start = 0                
 cooldown_end = time.ticks_ms()  
 
+
+# BITMAP: width: 7, height: 7
+star1 = bytearray([68,44,62,31,62,44,68])
+starSprite1 = thumby.Sprite(7, 7, star1,17,21, key=0)
+starSprite2 = thumby.Sprite(7, 7, star1,41,2, key=0)
+starSprite3 = thumby.Sprite(7, 7, star1,62,10, key=0)
+
 # --- WALLS ---
 wall1 = bytearray([255,255,255,255,15,15])
 wall1Sprite = thumby.Sprite(2,20,wall1,25,20,key=0)
@@ -253,6 +260,9 @@ def run_game_logic():
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
     thumby.display.drawSprite(PlayerSprite)
+    thumby.display.drawSprite(starSprite1)
+    thumby.display.drawSprite(starSprite2)
+    thumby.display.drawSprite(starSprite3)
     
     hearts()
 
