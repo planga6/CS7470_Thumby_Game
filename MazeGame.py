@@ -32,6 +32,8 @@ instruction_lines = [
 scroll_offset = 0
 max_scroll = max(0, len(instruction_lines) - 4)
 
+
+
 # --- PLAYER ---
 Playerup = bytearray([0,60,118,126,126,118,60,0])
 Playerdown = bytearray([0,60,110,126,126,110,60,0])
@@ -44,12 +46,13 @@ PlayerSprite.y = 33
 
 move_speed = 0.5
 
-IMMUNE_DURATION = 3000          
-IMMUNE_COOLDOWN = 10000         
-BAR_WIDTH = 72                  
-immune = False                  
-immune_start = 0                
-cooldown_end = time.ticks_ms()  
+IMMUNE_DURATION = 3000
+IMMUNE_COOLDOWN = 10000
+BAR_WIDTH = 72
+immune = False
+immune_start = 0
+cooldown_end = time.ticks_ms()
+
 
 
 # BITMAP: width: 7, height: 7
@@ -57,6 +60,7 @@ star1 = bytearray([68,44,62,31,62,44,68])
 starSprite1 = thumby.Sprite(7, 7, star1,17,21, key=0)
 starSprite2 = thumby.Sprite(7, 7, star1,41,2, key=0)
 starSprite3 = thumby.Sprite(7, 7, star1,62,10, key=0)
+
 
 # --- WALLS ---
 wall1 = bytearray([255,255,255,255,15,15])
@@ -78,13 +82,14 @@ def checkWall(x, y, walls):
 
 
 def collect_stars(player,star):
- 
+
     if (player.x < star.x + 7 and player.x + 7 > star.x and player.y < star.y + 7 and player.y + 7 > star.y):
         return True
-    
+
 star1C = False
 star2C = False
 star3C = False
+
 
 # --- HEARTS ---
 fullheart = bytearray([14,31,62,124,62,31,14])
@@ -97,12 +102,7 @@ heartSprite = thumby.Sprite(7,7, fullheart+twoheart+oneheart+noheart, 64,31,key=
 heartctr = 0
 
 def hearts():  # Showing the hearts
-    global heartctr
-    thumby.display.drawSprite(heartSprite)
-    if thumby.buttonA.pressed():
-        heartctr += 1
-        heartSprite.setFrame(heartctr)
-        time.sleep(0.1)
+    thumby.display.drawSprite(heartSprite)  # COLLISION: A-button test removed; monster hits now change the frame
 
 # --- MONSTERS ---
 class Monster:
@@ -134,6 +134,36 @@ MONSTER_BYTE_ARRAY_3 = bytearray([109, 86, 2, 65, 18, 70, 109])
 monsters = [Monster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0), Monster(
     MONSTER_BYTE_ARRAY, 30, 50, 40, 30, 0.1, -1, 0)]
 
+
+# --- MONSTER COLLISION ---
+HIT_GRACE = 1500                  # ms after a hit when monsters can't hurt again
+hit_grace_end = time.ticks_ms()   # when the post-hit grace period ends
+
+def resetGame():  # fresh start for Retry or Menu -> Start
+    global heartctr, immune, cooldown_end, hit_grace_end, star1C, star2C, star3C
+    heartctr = 0
+    heartSprite.setFrame(0)
+    PlayerSprite.x, PlayerSprite.y = -1, 33
+    immune = False
+    cooldown_end = time.ticks_ms()
+    hit_grace_end = time.ticks_ms()
+    star1C = star2C = star3C = False  # stars reappear on a new run
+
+def checkMonsterHit():  # COLLISION
+    global heartctr, hit_grace_end, current_state
+    now = time.ticks_ms()
+    if immune or time.ticks_diff(hit_grace_end, now) > 0:
+        return  # immune or just hit: no damage
+    # Same box-overlap test as walls, using each monster's drawn position
+    if checkWall(PlayerSprite.x, PlayerSprite.y, [m.sprite for m in monsters]):
+        heartctr += 1
+        heartSprite.setFrame(heartctr)
+        hit_grace_end = time.ticks_add(now, HIT_GRACE)
+        if heartctr >= 3:
+            resetGame()
+            current_state = STATE_GAME_OVER
+
+
 # --- MENU HANDLERS ---
 def handle_main_menu_input():
     global current_state, menu_selection, scroll_offset
@@ -143,7 +173,7 @@ def handle_main_menu_input():
     if thumby.buttonD.pressed():
         menu_selection = min(2, menu_selection + 1)
         time.sleep(0.15)
-        
+
     if thumby.buttonA.pressed():
         if menu_selection == 0:
             current_state = STATE_PLAYING
@@ -157,11 +187,11 @@ def handle_main_menu_input():
 def draw_main_menu():
     thumby.display.fill(0)
     thumby.display.drawText("8-BIT MAZE", 4, 1, 1)
-    
+
     ptr_0 = ">" if menu_selection == 0 else " "
     ptr_1 = ">" if menu_selection == 1 else " "
     ptr_2 = ">" if menu_selection == 2 else " "
-    
+
     thumby.display.drawText(ptr_0 + "Start", 10, 11, 1)
     thumby.display.drawText(ptr_1 + "Goal/Help", 10, 21, 1)
     thumby.display.drawText(ptr_2 + "Settings", 10, 31, 1)
@@ -224,10 +254,11 @@ def draw_game_over():
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
+
 # --- GAME LOOP LOGIC ---
 def run_game_logic():
     global immune, immune_start, cooldown_end, PlayerSprite, current_state,star1C,star2C,star3C
-    
+
     thumby.display.fill(0)
 
     now = time.ticks_ms()
@@ -270,11 +301,11 @@ def run_game_logic():
     thumby.display.drawSprite(wall2Sprite)
     thumby.display.drawSprite(wall3Sprite)
     thumby.display.drawSprite(PlayerSprite)
-   
+
     collect_stars(PlayerSprite,starSprite1)
     collect_stars(PlayerSprite,starSprite2)
     collect_stars(PlayerSprite,starSprite3)
-    
+
     if collect_stars(PlayerSprite,starSprite1):
         star1C = True
     if not star1C:
@@ -287,13 +318,15 @@ def run_game_logic():
         star3C = True
     if not star3C:
         thumby.display.drawSprite(starSprite3)
-    
+
     hearts()
 
     # Update the monster's position and draw them on the screen
     for monster in monsters:
         monster.update()
         thumby.display.drawSprite(monster.sprite)
+
+    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
 
     if immune:
         remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
@@ -325,5 +358,5 @@ while True:
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
-        
+
     time.sleep(0.01)
