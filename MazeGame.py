@@ -289,16 +289,6 @@ def handle_game_over_input():
         time.sleep(0.2)
 
 def draw_game_over():
-    star1C = False
-    star2C = False
-    star3C = False
-    star4C = False
-    star5C = False
-    star6C = False
-    star7C = False
-    star8C = False
-    star9C = False
-
     thumby.display.fill(0)
     thumby.display.drawText("GAME OVER", 10, 1, 1)
     thumby.display.drawText("A: Retry", 2, 20, 1)
@@ -597,9 +587,21 @@ while True:
         if level1 == True and level2 == True and level3 == False: 
             run_game_logic_level3()
        
-    
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
+        level1 = False
+        level2 = False
+        level3 = False
+        
+        star1C = False
+        star2C = False
+        star3C = False
+        star4C = False
+        star5C = False
+        star6C = False
+        star7C = False
+        star8C = False
+        star9C = False
 
     time.sleep(0.01)
