@@ -126,11 +126,8 @@ def checkWall(x, y, walls):
 
 
 def collect_stars(player,star):
-
     if (player.x < star.x + 7 and player.x + 7 > star.x and player.y < star.y + 7 and player.y + 7 > star.y):
         return True
-
-
 
 # --- HEARTS ---
 fullheart = bytearray([14,31,62,124,62,31,14])
@@ -146,7 +143,7 @@ def hearts():  # Showing the hearts
     thumby.display.drawSprite(heartSprite)  # COLLISION: A-button test removed; monster hits now change the frame
 
 # --- MONSTERS ---
-class Monster:
+class WaveMonster:
     def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir, t):
         self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
         self.min_x, self.max_x = min_x, max_x # left and right boundaries
@@ -159,22 +156,52 @@ class Monster:
         self.x += self.dir * self.speed
         self.t += 0.2
 
-        # If reach bounds and change direction
+        # If reach bounds, change direction
         if self.x >= self.max_x:
             self.x, self.dir = self.max_x, -1
         elif self.x <= self.min_x:
             self.x, self.dir = self.min_x, 1
 
+        if self.dir == 1:
+            self.sprite.mirrorX = True
+        else:
+            self.sprite.mirrorX = False
+
         # Set position - bob up and down on sine wave
         self.sprite.x, self.sprite.y = self.x, int(
             math.sin(self.t) * 3 + self.y)
 
-MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
-MONSTER_BYTE_ARRAY_2 = bytearray([115, 113, 0, 69, 64, 79, 7])
-MONSTER_BYTE_ARRAY_3 = bytearray([109, 86, 2, 65, 18, 70, 109])
-monsters = [Monster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0), Monster(
-    MONSTER_BYTE_ARRAY, 30, 50, 40, 30, 0.1, -1, 0)]
+class VerticalMonster:
+    def __init__(self, sprite_bytearray, min_y, max_y, x, y, speed, dir, t):
+        self.sprite = thumby.Sprite(
+                    7, 7, sprite_bytearray, x, y, key=0)
+        self.min_y, self.max_y = min_y, max_y # top and bottom boundaries
+        self.x, self.y = x, y
+        self.speed = speed
+        self.dir = dir  # 1 is top, -1 is bottom
+        self.t = t
 
+    def update(self):
+        self.y += self.dir * self.speed
+        self.t += 0.2
+
+        # If reach bounds, change direction top/bottom
+        if self.y >= self.max_y:
+            self.y, self.dir = self.max_y, -1
+        elif self.y <= self.min_y:
+            self.y, self.dir = self.min_y, 1
+
+        # Set position - bob up and down on sine wave
+        self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 2 + self.y)
+
+MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
+MONSTER_BYTE_ARRAY_2 = bytearray([12, 14, 127, 58, 63, 56, 124])
+MONSTER_BYTE_ARRAY_3 = bytearray([18, 41, 125, 62, 109, 57, 18])
+
+LEVEL_1_MONSTERS = [VerticalMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.1, 1, 0), WaveMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0), WaveMonster(
+    MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.1, -1, 0)]
+LEVEL_2_MONSTERS = []
+LEVEL_3_MONSTERS = []
 
 # --- MONSTER COLLISION ---
 HIT_GRACE = 1500                  # ms after a hit when monsters can't hurt again
@@ -190,7 +217,7 @@ def resetGame():  # fresh start for Retry or Menu -> Start
     hit_grace_end = time.ticks_ms()
     star1C = star2C = star3C = False  # stars reappear on a new run
 
-def checkMonsterHit():  # COLLISION
+def checkMonsterHit(monsters):  # COLLISION
     global heartctr, hit_grace_end, current_state
     now = time.ticks_ms()
     if immune or time.ticks_diff(hit_grace_end, now) > 0:
@@ -368,11 +395,11 @@ def run_game_logic_level1():
     hearts()
 
     # Update the monster's position and draw them on the screen
-    for monster in monsters:
+    for monster in LEVEL_1_MONSTERS:
         monster.update()
         thumby.display.drawSprite(monster.sprite)
 
-    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
+    checkMonsterHit(LEVEL_1_MONSTERS)  # runs after monsters move so positions are current and if user hits monster
 
     if immune:
         remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
@@ -459,11 +486,11 @@ def run_game_logic_level2():
     hearts()
 
     # Update the monster's position and draw them on the screen
-    for monster in monsters:
+    for monster in LEVEL_2_MONSTERS:
         monster.update()
         thumby.display.drawSprite(monster.sprite)
 
-    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
+    checkMonsterHit(LEVEL_2_MONSTERS)  # runs after monsters move so positions are current and if user hits monster
 
     if immune:
         remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
@@ -548,11 +575,11 @@ def run_game_logic_level3():
     hearts()
 
     # Update the monster's position and draw them on the screen
-    for monster in monsters:
+    for monster in LEVEL_3_MONSTERS:
         monster.update()
         thumby.display.drawSprite(monster.sprite)
 
-    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
+    checkMonsterHit(LEVEL_3_MONSTERS)  # runs after monsters move so positions are current and if user hits monster
 
     if immune:
         remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
