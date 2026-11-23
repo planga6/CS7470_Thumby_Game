@@ -12,6 +12,9 @@ STATE_PLAYING = 3
 STATE_GAME_OVER = 4
 
 current_state = STATE_MAIN_MENU
+level1 = False
+level2 = False
+level3 = False
 
 # --- MENU & SETTINGS VARIABLES ---
 menu_selection = 0
@@ -31,8 +34,6 @@ instruction_lines = [
 ]
 scroll_offset = 0
 max_scroll = max(0, len(instruction_lines) - 4)
-
-
 
 # --- PLAYER ---
 Playerup = bytearray([0,60,118,126,126,118,60,0])
@@ -54,15 +55,22 @@ immune_start = 0
 cooldown_end = time.ticks_ms()
 
 
-
 # BITMAP: width: 7, height: 7
 star1 = bytearray([68,44,62,31,62,44,68])
 starSprite1 = thumby.Sprite(7, 7, star1,17,21, key=0)
 starSprite2 = thumby.Sprite(7, 7, star1,41,2, key=0)
 starSprite3 = thumby.Sprite(7, 7, star1,62,10, key=0)
 
+starSprite4 = thumby.Sprite(7, 7, star1,17,21, key=0)
+starSprite5 = thumby.Sprite(7, 7, star1,2,2, key=0)
+starSprite6 = thumby.Sprite(7, 7, star1,40,33, key=0)
 
-# --- WALLS ---
+starSprite7 = thumby.Sprite(7, 7, star1,5,33, key=0)
+starSprite8 = thumby.Sprite(7, 7, star1,20,5, key=0)
+starSprite9 = thumby.Sprite(7, 7, star1,63,10, key=0)
+
+
+#level 1 walls
 wall1 = bytearray([255,255,255,255,15,15])
 wall1Sprite = thumby.Sprite(2,20,wall1,25,20,key=0)
 
@@ -72,7 +80,43 @@ wall2Sprite = thumby.Sprite(2,20,wall2,50,0,key=0)
 wall3 = bytearray([3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3])
 wall3Sprite = thumby.Sprite(20,2,wall3,15,18,key=0)
 
-walls = [wall1Sprite, wall2Sprite, wall3Sprite]
+walls_level1 = [wall1Sprite, wall2Sprite, wall3Sprite]
+
+#level 2 walls
+
+wall4 = bytearray([255,255,255,255,15,15])
+wall4Sprite = thumby.Sprite(2,20,wall4,10,20,key=0)
+
+wall5 = bytearray([255,255,255,255,15,15])
+wall5Sprite = thumby.Sprite(2,20,wall5,50,20,key=0)
+
+wall6 = bytearray([3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3])
+wall6Sprite = thumby.Sprite(20,2,wall6,15,18,key=0)
+
+walls_level2 = [wall4Sprite, wall5Sprite,wall6Sprite]
+
+#level 3 walls
+
+wall7 = bytearray([255,255,255,255,15,15])
+wall7Sprite = thumby.Sprite(2,20,wall7,15,0,key=0)
+
+wall8 = bytearray([255,255,255,255,15,15])
+wall8Sprite = thumby.Sprite(2,20,wall8,35,20,key=0)
+
+wall9 = bytearray([3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3])
+wall9Sprite = thumby.Sprite(20,2,wall9,40,15,key=0)
+
+walls_level3 = [wall7Sprite, wall8Sprite,wall9Sprite]
+
+star1C = False
+star2C = False
+star3C = False
+star4C = False
+star5C = False
+star6C = False
+star7C = False
+star8C = False
+star9C = False
 
 def checkWall(x, y, walls):
     for wall in walls:
@@ -86,9 +130,6 @@ def collect_stars(player,star):
     if (player.x < star.x + 7 and player.x + 7 > star.x and player.y < star.y + 7 and player.y + 7 > star.y):
         return True
 
-star1C = False
-star2C = False
-star3C = False
 
 
 # --- HEARTS ---
@@ -248,6 +289,16 @@ def handle_game_over_input():
         time.sleep(0.2)
 
 def draw_game_over():
+    star1C = False
+    star2C = False
+    star3C = False
+    star4C = False
+    star5C = False
+    star6C = False
+    star7C = False
+    star8C = False
+    star9C = False
+
     thumby.display.fill(0)
     thumby.display.drawText("GAME OVER", 10, 1, 1)
     thumby.display.drawText("A: Retry", 2, 20, 1)
@@ -256,8 +307,8 @@ def draw_game_over():
 
 
 # --- GAME LOOP LOGIC ---
-def run_game_logic():
-    global immune, immune_start, cooldown_end, PlayerSprite, current_state,star1C,star2C,star3C
+def run_game_logic_level1():
+    global immune, immune_start, cooldown_end, PlayerSprite, current_state,star1C,star2C,star3C,level1
 
     thumby.display.fill(0)
 
@@ -275,25 +326,25 @@ def run_game_logic():
 
     if thumby.buttonL.pressed() == True and PlayerSprite.x > -1:
         newx = PlayerSprite.x - move_speed
-        if not checkWall(newx, PlayerSprite.y, walls):
+        if not checkWall(newx, PlayerSprite.y, walls_level1):
             PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.x = newx
 
     if thumby.buttonR.pressed() == True and PlayerSprite.x < 65:
         newx = PlayerSprite.x + move_speed
-        if not checkWall(newx, PlayerSprite.y, walls):
+        if not checkWall(newx, PlayerSprite.y, walls_level1):
             PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.x = newx
 
     if thumby.buttonU.pressed() == True and PlayerSprite.y > -1:
         newy = PlayerSprite.y - move_speed
-        if not checkWall(PlayerSprite.x, newy, walls):
+        if not checkWall(PlayerSprite.x, newy, walls_level1):
             PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
 
     if thumby.buttonD.pressed() == True and PlayerSprite.y < 33:
         newy = PlayerSprite.y + move_speed
-        if not checkWall(PlayerSprite.x, newy, walls):
+        if not checkWall(PlayerSprite.x, newy, walls_level1):
             PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
             PlayerSprite.y = newy
 
@@ -318,6 +369,191 @@ def run_game_logic():
         star3C = True
     if not star3C:
         thumby.display.drawSprite(starSprite3)
+    
+    if star1C and star2C and star3C:
+        level1 = True
+        PlayerSprite.x = 65
+        PlayerSprite.y = 2
+
+    hearts()
+
+    # Update the monster's position and draw them on the screen
+    for monster in monsters:
+        monster.update()
+        thumby.display.drawSprite(monster.sprite)
+
+    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
+
+    if immune:
+        remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
+        if remaining > 1000 or (remaining // 100) % 2 == 0:
+            thumby.display.drawRectangle(int(PlayerSprite.x) - 1, int(PlayerSprite.y) - 1, 9, 9, 1)
+        thumby.display.drawLine(0, 0, remaining * BAR_WIDTH // IMMUNE_DURATION, 0, 1)
+    elif time.ticks_diff(now, cooldown_end) < 0:
+        waited = IMMUNE_COOLDOWN - time.ticks_diff(cooldown_end, now)
+        for x in range(0, waited * BAR_WIDTH // IMMUNE_COOLDOWN, 2):
+            thumby.display.setPixel(x, 0, 1)
+    else:
+        thumby.display.drawFilledRectangle(BAR_WIDTH - 2, 0, 2, 2, 1)
+
+    thumby.display.update()
+
+def run_game_logic_level2():
+    global immune, immune_start, cooldown_end, PlayerSprite, current_state,star4C,star5C,star6C,level2
+
+    thumby.display.fill(0)
+
+    now = time.ticks_ms()
+    ready = not immune and time.ticks_diff(now, cooldown_end) >= 0
+
+    if thumby.buttonB.justPressed():
+        if ready:
+            immune = True
+            immune_start = now
+
+    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+        immune = False
+        cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    if thumby.buttonL.pressed() == True and PlayerSprite.x > -1:
+        newx = PlayerSprite.x - move_speed
+        if not checkWall(newx, PlayerSprite.y, walls_level2):
+            PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if thumby.buttonR.pressed() == True and PlayerSprite.x < 65:
+        newx = PlayerSprite.x + move_speed
+        if not checkWall(newx, PlayerSprite.y, walls_level2):
+            PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if thumby.buttonU.pressed() == True and PlayerSprite.y > -1:
+        newy = PlayerSprite.y - move_speed
+        if not checkWall(PlayerSprite.x, newy, walls_level2):
+            PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    if thumby.buttonD.pressed() == True and PlayerSprite.y < 33:
+        newy = PlayerSprite.y + move_speed
+        if not checkWall(PlayerSprite.x, newy, walls_level2):
+            PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    thumby.display.drawSprite(wall4Sprite)
+    thumby.display.drawSprite(wall5Sprite)
+    thumby.display.drawSprite(wall6Sprite)
+    thumby.display.drawSprite(PlayerSprite)
+
+    collect_stars(PlayerSprite,starSprite4)
+    collect_stars(PlayerSprite,starSprite5)
+    collect_stars(PlayerSprite,starSprite6)
+
+    if collect_stars(PlayerSprite,starSprite4):
+        star4C = True
+    if not star4C:
+        thumby.display.drawSprite(starSprite4)
+    if collect_stars(PlayerSprite,starSprite5):
+        star5C = True
+    if not star5C:
+        thumby.display.drawSprite(starSprite5)
+    if collect_stars(PlayerSprite,starSprite6):
+        star6C = True
+    if not star6C:
+        thumby.display.drawSprite(starSprite6)
+
+    if star4C and star5C and star6C:
+        level2 = True
+        PlayerSprite.x = -1
+        PlayerSprite.y = 33
+
+    hearts()
+
+    # Update the monster's position and draw them on the screen
+    for monster in monsters:
+        monster.update()
+        thumby.display.drawSprite(monster.sprite)
+
+    checkMonsterHit()  # runs after monsters move so positions are current and if user hits monster
+
+    if immune:
+        remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
+        if remaining > 1000 or (remaining // 100) % 2 == 0:
+            thumby.display.drawRectangle(int(PlayerSprite.x) - 1, int(PlayerSprite.y) - 1, 9, 9, 1)
+        thumby.display.drawLine(0, 0, remaining * BAR_WIDTH // IMMUNE_DURATION, 0, 1)
+    elif time.ticks_diff(now, cooldown_end) < 0:
+        waited = IMMUNE_COOLDOWN - time.ticks_diff(cooldown_end, now)
+        for x in range(0, waited * BAR_WIDTH // IMMUNE_COOLDOWN, 2):
+            thumby.display.setPixel(x, 0, 1)
+    else:
+        thumby.display.drawFilledRectangle(BAR_WIDTH - 2, 0, 2, 2, 1)
+
+    thumby.display.update()
+
+def run_game_logic_level3():
+    global immune, immune_start, cooldown_end, PlayerSprite, current_state,star7C,star8C,star9C,level3
+
+    thumby.display.fill(0)
+
+    now = time.ticks_ms()
+    ready = not immune and time.ticks_diff(now, cooldown_end) >= 0
+
+    if thumby.buttonB.justPressed():
+        if ready:
+            immune = True
+            immune_start = now
+
+    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+        immune = False
+        cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    if thumby.buttonL.pressed() == True and PlayerSprite.x > -1:
+        newx = PlayerSprite.x - move_speed
+        if not checkWall(newx, PlayerSprite.y, walls_level3):
+            PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if thumby.buttonR.pressed() == True and PlayerSprite.x < 65:
+        newx = PlayerSprite.x + move_speed
+        if not checkWall(newx, PlayerSprite.y, walls_level3):
+            PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if thumby.buttonU.pressed() == True and PlayerSprite.y > -1:
+        newy = PlayerSprite.y - move_speed
+        if not checkWall(PlayerSprite.x, newy, walls_level3):
+            PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    if thumby.buttonD.pressed() == True and PlayerSprite.y < 33:
+        newy = PlayerSprite.y + move_speed
+        if not checkWall(PlayerSprite.x, newy, walls_level3):
+            PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    thumby.display.drawSprite(wall7Sprite)
+    thumby.display.drawSprite(wall8Sprite)
+    thumby.display.drawSprite(wall9Sprite)
+    thumby.display.drawSprite(PlayerSprite)
+
+    collect_stars(PlayerSprite,starSprite7)
+    collect_stars(PlayerSprite,starSprite8)
+    collect_stars(PlayerSprite,starSprite9)
+
+    if collect_stars(PlayerSprite,starSprite7):
+        star7C = True
+    if not star7C:
+        thumby.display.drawSprite(starSprite7)
+    if collect_stars(PlayerSprite,starSprite8):
+        star8C = True
+    if not star8C:
+        thumby.display.drawSprite(starSprite8)
+    if collect_stars(PlayerSprite,starSprite9):
+        star9C = True
+    if not star9C:
+        thumby.display.drawSprite(starSprite9)
+    
+    if star7C and star8C and star9C:
+        level3 = True
 
     hearts()
 
@@ -354,7 +590,14 @@ while True:
         handle_settings_input()
         draw_settings()
     elif current_state == STATE_PLAYING:
-        run_game_logic()
+        if level1 == False and level2 == False and level3 == False: 
+            run_game_logic_level1()
+        if level1 == True and level2 == False and level3 == False: 
+            run_game_logic_level2()
+        if level1 == True and level2 == True and level3 == False: 
+            run_game_logic_level3()
+       
+    
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
