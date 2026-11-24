@@ -337,7 +337,9 @@ def run_game_logic_level1():
             immune = True
             immune_start = now
 
-    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+   
+    # HOLD: immunity ends when B is released OR the max duration runs out
+    if immune and (not thumby.buttonB.pressed() or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION):
         immune = False
         cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
 
@@ -428,7 +430,8 @@ def run_game_logic_level2():
             immune = True
             immune_start = now
 
-    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+   # HOLD: immunity ends when B is released OR the max duration runs out
+    if immune and (not thumby.buttonB.pressed() or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION):
         immune = False
         cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
 
@@ -519,7 +522,8 @@ def run_game_logic_level3():
             immune = True
             immune_start = now
 
-    if immune and time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+    # HOLD: immunity ends when B is released OR the max duration runs out
+    if immune and (not thumby.buttonB.pressed() or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION):
         immune = False
         cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
 
