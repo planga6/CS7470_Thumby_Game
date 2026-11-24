@@ -23,7 +23,6 @@ STATE_INSTRUCTIONS = 1
 STATE_SETTINGS = 2
 STATE_PLAYING = 3
 STATE_GAME_OVER = 4
-
 current_state = STATE_MAIN_MENU
 level1 = False
 level2 = False
@@ -32,14 +31,11 @@ level3 = False
 # --- MENU & SETTINGS VARIABLES ---
 menu_selection = 0
 settings_selection = 0  # 0: Visibility, 1: Clap->Light, 2: Secondary Joystick
-
 visibility_levels = ["Dim", "Normal", "Bright"]
 visibility_radii = [10, 14, 20]
 visibility_index = 1
-
 sound_reveal_enabled = True
 joystick_enabled = True
-
 instruction_lines = [
     "-- GOAL --",
     "3stars+exit",
@@ -72,7 +68,6 @@ if sys is not None and uselect is not None and hasattr(sys, "stdin"):
         serial_poll.register(sys.stdin, uselect.POLLIN)
     except Exception:
         serial_poll = None
-
 serial_joy_dx = 0
 serial_joy_dy = 0
 serial_shade_active = False
@@ -94,16 +89,13 @@ if ADC is not None and Pin is not None and JOY_X_PIN is not None and JOY_Y_PIN i
         joy_adc_x = None
         joy_adc_y = None
 
-# --- PLAYER ---
 Playerup = bytearray([0, 60, 118, 126, 126, 118, 60, 0])
 Playerdown = bytearray([0, 60, 110, 126, 126, 110, 60, 0])
 Playerleft = bytearray([0, 60, 126, 90, 126, 126, 60, 0])
 Playerright = bytearray([0, 60, 126, 126, 90, 126, 60, 0])
-
 PlayerSprite = thumby.Sprite(7, 7, Playerup, key=0)
 PlayerSprite.x = -1
 PlayerSprite.y = 33
-
 move_speed = 0.5
 
 IMMUNE_DURATION = 3000          # HOLD: max duration while held/shaded
@@ -114,6 +106,34 @@ immune_source = None            # "BTN" or "SHADE" so releasing one doesn't canc
 immune_start = 0
 cooldown_end = time.ticks_ms()
 
+# --- PHOTORESISTOR IMMUNITY ---
+LDR_IMMUNITY_ENABLED = True   # PHOTORESISTOR IMMUNITY: Change to False fir button instead of sensor
+SHOW_LDR_DOT = True           # PHOTORESISTOR IMMUNITY: test line at top-left while "covered"
+serial_ldr_covered = False    # PHOTORESISTOR IMMUNITY: latest state from Arduino ("LDR:1"/"LDR:0") to determine if covered or not
+prev_ldr_covered = False      # PHOTORESISTOR IMMUNITY: last frame's state in order to detect if photoresistor is newly covered
+
+def update_ldr_immunity(now):  # PHOTORESISTOR IMMUNITY
+    global immune, immune_source, immune_start, cooldown_end, prev_ldr_covered
+    covered = LDR_IMMUNITY_ENABLED and serial_ldr_covered
+    just_covered = covered and not prev_ldr_covered
+    prev_ldr_covered = covered
+
+    # Fresh cover starts immunity (same rule as a fresh B press)
+    if just_covered and not immune and time.ticks_diff(now, cooldown_end) >= 0:
+        immune = True
+        immune_source = "LDR"
+        immune_start = now
+
+    # Uncover OR max duration ends it (same rule as releasing B)
+    if immune and immune_source == "LDR":
+        if not covered or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+            immune = False
+            immune_source = None
+            cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    if SHOW_LDR_DOT and serial_ldr_covered:
+        thumby.display.drawLine(0, 1, 3, 1, 1)
+
 # --- STARS (7x7) ---
 star1 = bytearray([68, 44, 62, 31, 62, 44, 68])
 starSprite1 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
@@ -123,7 +143,6 @@ starSprite3 = thumby.Sprite(7, 7, star1, 62, 10, key=0)
 starSprite4 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
 starSprite5 = thumby.Sprite(7, 7, star1, 2, 2, key=0)
 starSprite6 = thumby.Sprite(7, 7, star1, 40, 33, key=0)
-
 starSprite7 = thumby.Sprite(7, 7, star1, 5, 33, key=0)
 starSprite8 = thumby.Sprite(7, 7, star1, 20, 5, key=0)
 starSprite9 = thumby.Sprite(7, 7, star1, 63, 10, key=0)
@@ -131,10 +150,8 @@ starSprite9 = thumby.Sprite(7, 7, star1, 63, 10, key=0)
 # --- LEVEL 1 WALLS ---
 wall1 = bytearray([255, 255, 255, 255, 15, 15])
 wall1Sprite = thumby.Sprite(2, 20, wall1, 25, 20, key=0)
-
 wall2 = bytearray([255, 255, 255, 255, 15, 15])
 wall2Sprite = thumby.Sprite(2, 20, wall2, 50, 0, key=0)
-
 wall3 = bytearray([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])
 wall3Sprite = thumby.Sprite(20, 2, wall3, 15, 18, key=0)
 
@@ -163,7 +180,6 @@ wall9 = bytearray([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])
 wall9Sprite = thumby.Sprite(20, 2, wall9, 40, 15, key=0)
 
 walls_level3 = [wall7Sprite, wall8Sprite, wall9Sprite]
-
 star1C = False
 star2C = False
 star3C = False
@@ -185,12 +201,10 @@ def collect_stars(player, star):
         return True
     return False
 
-# --- HEARTS ---
 fullheart = bytearray([14, 31, 62, 124, 62, 31, 14])
 twoheart = bytearray([10, 17, 34, 124, 62, 31, 14])
 oneheart = bytearray([10, 17, 34, 68, 34, 31, 14])
 noheart = bytearray([10, 17, 34, 68, 34, 17, 10])
-
 heartSprite = thumby.Sprite(7, 7, fullheart + twoheart + oneheart + noheart, 64, 31, key=0)
 heartctr = 0
 
@@ -198,7 +212,6 @@ def hearts():
     thumby.display.drawFilledRectangle(63, 30, 9, 9, 0)
     thumby.display.drawSprite(heartSprite)
 
-# --- MONSTERS ---
 class HorizontalMovingMonster:
     def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir):
         self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
@@ -211,12 +224,10 @@ class HorizontalMovingMonster:
     def update(self):
         self.x += self.dir * self.speed
         self.t += 0.2
-
         if self.x >= self.max_x:
             self.x, self.dir = self.max_x, -1
         elif self.x <= self.min_x:
             self.x, self.dir = self.min_x, 1
-
         self.sprite.mirrorX = (self.dir == 1)
         self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 3 + self.y)
 
@@ -233,18 +244,15 @@ class VerticalMovingMonster:
     def update(self):
         self.y += self.dir * self.speed
         self.t += 0.2
-
         if self.y >= self.max_y:
             self.y, self.dir = self.max_y, -1
         elif self.y <= self.min_y:
             self.y, self.dir = self.min_y, 1
-
         self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 2 + self.y)
 
 MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
 MONSTER_BYTE_ARRAY_2 = bytearray([12, 14, 127, 58, 63, 56, 124])
 MONSTER_BYTE_ARRAY_3 = bytearray([18, 41, 125, 62, 109, 57, 18])
-
 LEVEL_1_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.2, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, -1), HorizontalMovingMonster(
     MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.1, -1)]
 LEVEL_2_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 5, 25, 60, 15, 0.1, 1), HorizontalMovingMonster(
@@ -253,7 +261,6 @@ LEVEL_3_MONSTERS = [VerticalMovingMonster(
     MONSTER_BYTE_ARRAY_3, 5, 30, 5, 20, 0.2, 1), VerticalMovingMonster(
     MONSTER_BYTE_ARRAY_3, 15, 30, 25, 20, 0.1, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 50, 40, 5, 0.1, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY_2, 40, 65, 50, 25, 0.2, 1)]
 
-# --- MONSTER COLLISION & RESET ---
 HIT_GRACE = 1500
 hit_grace_end = time.ticks_ms()
 
@@ -291,11 +298,10 @@ def checkMonsterHit(monsters):
 # --- BRIDGE, SOUND SENSOR & JOYSTICK HELPERS ---
 def poll_bridge_events(now):
     global serial_joy_dx, serial_joy_dy, serial_shade_active
+    global serial_ldr_covered  # PHOTORESISTOR IMMUNITY
     clap_detected = False
-
     if serial_poll is None:
         return False
-
     try:
         while serial_poll.poll(0):
             line = sys.stdin.readline()
@@ -304,7 +310,6 @@ def poll_bridge_events(now):
             msg = line.strip().upper()
             if not msg:
                 continue
-
             if msg.startswith("JOY:"):
                 parts = msg[4:].split(",")
                 if len(parts) == 2:
@@ -318,6 +323,8 @@ def poll_bridge_events(now):
             elif msg.startswith("SHADE:"):
                 val = msg[6:].strip()
                 serial_shade_active = val in ("1", "TRUE", "ON")
+            elif msg.startswith("LDR:"):  # PHOTORESISTOR IMMUNITY
+                serial_ldr_covered = msg[4:].strip() == "1"  # PHOTORESISTOR IMMUNITY
             elif sound_reveal_enabled and ("CLAP" in msg or "SOUND" in msg or "REVEAL" in msg):
                 if time.ticks_diff(now, reveal_cooldown_end) >= 0:
                     clap_detected = True
@@ -346,7 +353,6 @@ def get_secondary_joystick_dir():
                 dy = 1
         except Exception:
             pass
-
     return dx, dy
 
 # --- FOG OF WAR / VISION CIRCLE MASK ---
@@ -364,24 +370,20 @@ def apply_vision_circle(cx, cy, radius):
     r_sq = radius * radius
     top = max(2, cy - radius)
     bot = min(39, cy + radius)
-
     if top > 2:
         thumby.display.drawFilledRectangle(0, 2, 72, top - 2, 0)
     if bot < 39:
         thumby.display.drawFilledRectangle(0, bot + 1, 72, 39 - bot, 0)
-
     for y in range(top, bot + 1):
         dy = y - cy
         dx_max = isqrt_int(r_sq - dy * dy)
         left_end = cx - dx_max - 1
         right_start = cx + dx_max + 1
-
         if left_end >= 0:
             thumby.display.drawLine(0, y, min(71, left_end), y, 0)
         if right_start <= 71:
             thumby.display.drawLine(max(0, right_start), y, 71, y, 0)
 
-# --- SHARED LEVEL STEP HELPER ---
 def step_level(walls, stars_and_flags, monsters, on_complete):
     global immune, immune_source, immune_start, cooldown_end, PlayerSprite
     global prev_serial_shade_active, reveal_active, reveal_start, reveal_cooldown_end, last_reveal_source
@@ -395,7 +397,7 @@ def step_level(walls, stars_and_flags, monsters, on_complete):
     shade_just_started = serial_shade_active and not prev_serial_shade_active
     prev_serial_shade_active = serial_shade_active
 
-    # HOLD: a fresh B press or fresh shade starts immunity while ready
+    # HOLD: B press or shade starts immunity while ready
     if ready:
         if thumby.buttonB.justPressed():
             immune = True
@@ -415,6 +417,8 @@ def step_level(walls, stars_and_flags, monsters, on_complete):
             immune = False
             immune_source = None
             cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    update_ldr_immunity(now)  # PHOTORESISTOR IMMUNITY
 
     button_reveal = thumby.buttonA.justPressed() if hasattr(thumby.buttonA, "justPressed") else thumby.buttonA.pressed()
     if not reveal_active and time.ticks_diff(now, reveal_cooldown_end) >= 0:
@@ -677,5 +681,4 @@ while True:
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
-
     time.sleep(0.01)
