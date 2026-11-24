@@ -25,6 +25,9 @@ STATE_PLAYING = 3
 STATE_GAME_OVER = 4
 
 current_state = STATE_MAIN_MENU
+level1 = False
+level2 = False
+level3 = False
 
 # --- MENU & SETTINGS VARIABLES ---
 menu_selection = 0
@@ -73,6 +76,7 @@ if sys is not None and uselect is not None and hasattr(sys, "stdin"):
 serial_joy_dx = 0
 serial_joy_dy = 0
 serial_shade_active = False
+prev_serial_shade_active = False
 
 # Optional direct ADC joystick pins (leave as None when using serial bridge)
 JOY_X_PIN = None
@@ -102,20 +106,29 @@ PlayerSprite.y = 33
 
 move_speed = 0.5
 
-IMMUNE_DURATION = 3000          # HOLD: maximum time immunity lasts while active
+IMMUNE_DURATION = 3000          # HOLD: max duration while held/shaded
 IMMUNE_COOLDOWN = 10000
 BAR_WIDTH = 72
 immune = False
+immune_source = None            # "BTN" or "SHADE" so releasing one doesn't cancel the other
 immune_start = 0
 cooldown_end = time.ticks_ms()
 
-# BITMAP: width: 7, height: 7
+# --- STARS (7x7) ---
 star1 = bytearray([68, 44, 62, 31, 62, 44, 68])
 starSprite1 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
 starSprite2 = thumby.Sprite(7, 7, star1, 41, 2, key=0)
 starSprite3 = thumby.Sprite(7, 7, star1, 62, 10, key=0)
 
-# --- WALLS ---
+starSprite4 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
+starSprite5 = thumby.Sprite(7, 7, star1, 2, 2, key=0)
+starSprite6 = thumby.Sprite(7, 7, star1, 40, 33, key=0)
+
+starSprite7 = thumby.Sprite(7, 7, star1, 5, 33, key=0)
+starSprite8 = thumby.Sprite(7, 7, star1, 20, 5, key=0)
+starSprite9 = thumby.Sprite(7, 7, star1, 63, 10, key=0)
+
+# --- LEVEL 1 WALLS ---
 wall1 = bytearray([255, 255, 255, 255, 15, 15])
 wall1Sprite = thumby.Sprite(2, 20, wall1, 25, 20, key=0)
 
@@ -125,7 +138,41 @@ wall2Sprite = thumby.Sprite(2, 20, wall2, 50, 0, key=0)
 wall3 = bytearray([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])
 wall3Sprite = thumby.Sprite(20, 2, wall3, 15, 18, key=0)
 
-walls = [wall1Sprite, wall2Sprite, wall3Sprite]
+walls_level1 = [wall1Sprite, wall2Sprite, wall3Sprite]
+
+# --- LEVEL 2 WALLS ---
+wall4 = bytearray([255, 255, 255, 255, 15, 15])
+wall4Sprite = thumby.Sprite(2, 20, wall4, 10, 20, key=0)
+
+wall5 = bytearray([255, 255, 255, 255, 15, 15])
+wall5Sprite = thumby.Sprite(2, 20, wall5, 50, 20, key=0)
+
+wall6 = bytearray([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])
+wall6Sprite = thumby.Sprite(20, 2, wall6, 15, 18, key=0)
+
+walls_level2 = [wall4Sprite, wall5Sprite, wall6Sprite]
+
+# --- LEVEL 3 WALLS ---
+wall7 = bytearray([255, 255, 255, 255, 15, 15])
+wall7Sprite = thumby.Sprite(2, 20, wall7, 15, 0, key=0)
+
+wall8 = bytearray([255, 255, 255, 255, 15, 15])
+wall8Sprite = thumby.Sprite(2, 20, wall8, 35, 20, key=0)
+
+wall9 = bytearray([3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3])
+wall9Sprite = thumby.Sprite(20, 2, wall9, 40, 15, key=0)
+
+walls_level3 = [wall7Sprite, wall8Sprite, wall9Sprite]
+
+star1C = False
+star2C = False
+star3C = False
+star4C = False
+star5C = False
+star6C = False
+star7C = False
+star8C = False
+star9C = False
 
 def checkWall(x, y, walls):
     for wall in walls:
@@ -138,10 +185,6 @@ def collect_stars(player, star):
         return True
     return False
 
-star1C = False
-star2C = False
-star3C = False
-
 # --- HEARTS ---
 fullheart = bytearray([14, 31, 62, 124, 62, 31, 14])
 twoheart = bytearray([10, 17, 34, 124, 62, 31, 14])
@@ -152,12 +195,11 @@ heartSprite = thumby.Sprite(7, 7, fullheart + twoheart + oneheart + noheart, 64,
 heartctr = 0
 
 def hearts():
-    # Clear a small backing box around the 7x7 heart at (64, 31) so walls don't clutter it
     thumby.display.drawFilledRectangle(63, 30, 9, 9, 0)
     thumby.display.drawSprite(heartSprite)
 
 # --- MONSTERS ---
-class Monster:
+class WaveMonster:
     def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir, t):
         self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
         self.min_x, self.max_x = min_x, max_x
@@ -175,32 +217,64 @@ class Monster:
         elif self.x <= self.min_x:
             self.x, self.dir = self.min_x, 1
 
+        self.sprite.mirrorX = (self.dir == 1)
         self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 3 + self.y)
 
-MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
-monsters = [
-    Monster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0),
-    Monster(MONSTER_BYTE_ARRAY, 30, 50, 40, 30, 0.1, -1, 0)
-]
+class VerticalMonster:
+    def __init__(self, sprite_bytearray, min_y, max_y, x, y, speed, dir, t):
+        self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
+        self.min_y, self.max_y = min_y, max_y
+        self.x, self.y = x, y
+        self.speed = speed
+        self.dir = dir
+        self.t = t
 
-# --- MONSTER COLLISION ---
+    def update(self):
+        self.y += self.dir * self.speed
+        self.t += 0.2
+
+        if self.y >= self.max_y:
+            self.y, self.dir = self.max_y, -1
+        elif self.y <= self.min_y:
+            self.y, self.dir = self.min_y, 1
+
+        self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 2 + self.y)
+
+MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
+MONSTER_BYTE_ARRAY_2 = bytearray([12, 14, 127, 58, 63, 56, 124])
+MONSTER_BYTE_ARRAY_3 = bytearray([18, 41, 125, 62, 109, 57, 18])
+
+LEVEL_1_MONSTERS = [
+    VerticalMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.1, 1, 0),
+    WaveMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0),
+    WaveMonster(MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.1, -1, 0)
+]
+LEVEL_2_MONSTERS = []
+LEVEL_3_MONSTERS = []
+
+# --- MONSTER COLLISION & RESET ---
 HIT_GRACE = 1500
 hit_grace_end = time.ticks_ms()
 
 def resetGame():
-    global heartctr, immune, cooldown_end, hit_grace_end, star1C, star2C, star3C
-    global reveal_active, last_reveal_source
+    global heartctr, immune, immune_source, cooldown_end, hit_grace_end
+    global star1C, star2C, star3C, star4C, star5C, star6C, star7C, star8C, star9C
+    global level1, level2, level3, reveal_active, last_reveal_source
     heartctr = 0
     heartSprite.setFrame(0)
     PlayerSprite.x, PlayerSprite.y = -1, 33
     immune = False
+    immune_source = None
     cooldown_end = time.ticks_ms()
     hit_grace_end = time.ticks_ms()
     star1C = star2C = star3C = False
+    star4C = star5C = star6C = False
+    star7C = star8C = star9C = False
+    level1 = level2 = level3 = False
     reveal_active = False
     last_reveal_source = "NONE"
 
-def checkMonsterHit():
+def checkMonsterHit(monsters):
     global heartctr, hit_grace_end, current_state
     now = time.ticks_ms()
     if immune or time.ticks_diff(hit_grace_end, now) > 0:
@@ -215,12 +289,6 @@ def checkMonsterHit():
 
 # --- BRIDGE, SOUND SENSOR & JOYSTICK HELPERS ---
 def poll_bridge_events(now):
-    """
-    Reads available serial lines from PC/Arduino bridge.
-    Supports sound triggers ('CLAP', 'SOUND', 'REVEAL'),
-    joystick updates ('JOY:dx,dy'), and optional shade state ('SHADE:1'/'SHADE:0').
-    Returns True if a valid sound-reveal event arrived.
-    """
     global serial_joy_dx, serial_joy_dy, serial_shade_active
     clap_detected = False
 
@@ -258,7 +326,6 @@ def poll_bridge_events(now):
     return clap_detected
 
 def get_secondary_joystick_dir():
-    """Returns (dx, dy) in {-1, 0, 1} from serial bridge joystick or direct ADC pins."""
     if not joystick_enabled:
         return 0, 0
 
@@ -312,6 +379,169 @@ def apply_vision_circle(cx, cy, radius):
             thumby.display.drawLine(0, y, min(71, left_end), y, 0)
         if right_start <= 71:
             thumby.display.drawLine(max(0, right_start), y, 71, y, 0)
+
+# --- SHARED LEVEL STEP HELPER ---
+def step_level(walls, stars_and_flags, monsters, on_complete):
+    global immune, immune_source, immune_start, cooldown_end, PlayerSprite
+    global prev_serial_shade_active, reveal_active, reveal_start, reveal_cooldown_end, last_reveal_source
+
+    thumby.display.fill(0)
+
+    now = time.ticks_ms()
+    ready = not immune and time.ticks_diff(now, cooldown_end) >= 0
+
+    clap_triggered = poll_bridge_events(now)
+    shade_just_started = serial_shade_active and not prev_serial_shade_active
+    prev_serial_shade_active = serial_shade_active
+
+    # HOLD: a fresh B press or fresh shade starts immunity while ready
+    if ready:
+        if thumby.buttonB.justPressed():
+            immune = True
+            immune_source = "BTN"
+            immune_start = now
+        elif shade_just_started:
+            immune = True
+            immune_source = "SHADE"
+            immune_start = now
+
+    # HOLD: immunity ends when held input is released/unshaded OR max duration runs out
+    if immune:
+        hold_released = (immune_source == "BTN" and not thumby.buttonB.pressed()) or (
+            immune_source == "SHADE" and not serial_shade_active
+        )
+        if hold_released or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION:
+            immune = False
+            immune_source = None
+            cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
+
+    button_reveal = thumby.buttonA.justPressed() if hasattr(thumby.buttonA, "justPressed") else thumby.buttonA.pressed()
+    if not reveal_active and time.ticks_diff(now, reveal_cooldown_end) >= 0:
+        if clap_triggered:
+            reveal_active = True
+            reveal_start = now
+            last_reveal_source = "CLAP"
+        elif button_reveal:
+            reveal_active = True
+            reveal_start = now
+            last_reveal_source = "BTN"
+
+    if reveal_active and time.ticks_diff(now, reveal_start) >= REVEAL_DURATION:
+        reveal_active = False
+        reveal_cooldown_end = time.ticks_add(now, REVEAL_COOLDOWN)
+
+    joy_dx, joy_dy = get_secondary_joystick_dir()
+    move_left = thumby.buttonL.pressed() or (joy_dx < 0)
+    move_right = thumby.buttonR.pressed() or (joy_dx > 0)
+    move_up = thumby.buttonU.pressed() or (joy_dy < 0)
+    move_down = thumby.buttonD.pressed() or (joy_dy > 0)
+
+    if move_left and PlayerSprite.x > -1:
+        newx = PlayerSprite.x - move_speed
+        if not checkWall(newx, PlayerSprite.y, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if move_right and PlayerSprite.x < 65:
+        newx = PlayerSprite.x + move_speed
+        if not checkWall(newx, PlayerSprite.y, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.x = newx
+
+    if move_up and PlayerSprite.y > -1:
+        newy = PlayerSprite.y - move_speed
+        if not checkWall(PlayerSprite.x, newy, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    if move_down and PlayerSprite.y < 33:
+        newy = PlayerSprite.y + move_speed
+        if not checkWall(PlayerSprite.x, newy, walls):
+            PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
+            PlayerSprite.y = newy
+
+    for wall in walls:
+        thumby.display.drawSprite(wall)
+
+    thumby.display.drawSprite(PlayerSprite)
+
+    all_collected = True
+    for idx, (star_sprite, collected) in enumerate(stars_and_flags):
+        if collect_stars(PlayerSprite, star_sprite):
+            collected = True
+            stars_and_flags[idx] = (star_sprite, True)
+        if not collected:
+            thumby.display.drawSprite(star_sprite)
+            all_collected = False
+
+    if all_collected:
+        on_complete()
+
+    for monster in monsters:
+        monster.update()
+        thumby.display.drawSprite(monster.sprite)
+
+    checkMonsterHit(monsters)
+
+    center_x = int(PlayerSprite.x) + 3
+    center_y = int(PlayerSprite.y) + 3
+    sight_radius = visibility_radii[visibility_index]
+    if reveal_active:
+        sight_radius += REVEAL_BOOST_RADIUS
+    apply_vision_circle(center_x, center_y, sight_radius)
+
+    hearts()
+
+    if immune:
+        remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
+        if remaining > 1000 or (remaining // 100) % 2 == 0:
+            thumby.display.drawRectangle(int(PlayerSprite.x) - 1, int(PlayerSprite.y) - 1, 9, 9, 1)
+        thumby.display.drawLine(0, 0, remaining * BAR_WIDTH // IMMUNE_DURATION, 0, 1)
+    elif time.ticks_diff(now, cooldown_end) < 0:
+        waited = IMMUNE_COOLDOWN - time.ticks_diff(cooldown_end, now)
+        for x in range(0, waited * BAR_WIDTH // IMMUNE_COOLDOWN, 2):
+            thumby.display.setPixel(x, 0, 1)
+    else:
+        thumby.display.drawFilledRectangle(BAR_WIDTH - 2, 0, 2, 2, 1)
+
+    thumby.display.update()
+
+def run_game_logic_level1():
+    global level1, star1C, star2C, star3C
+    items = [[starSprite1, star1C], [starSprite2, star2C], [starSprite3, star3C]]
+
+    def complete_l1():
+        global level1
+        level1 = True
+        PlayerSprite.x = 65
+        PlayerSprite.y = 2
+
+    step_level(walls_level1, items, LEVEL_1_MONSTERS, complete_l1)
+    star1C, star2C, star3C = items[0][1], items[1][1], items[2][1]
+
+def run_game_logic_level2():
+    global level2, star4C, star5C, star6C
+    items = [[starSprite4, star4C], [starSprite5, star5C], [starSprite6, star6C]]
+
+    def complete_l2():
+        global level2
+        level2 = True
+        PlayerSprite.x = -1
+        PlayerSprite.y = 33
+
+    step_level(walls_level2, items, LEVEL_2_MONSTERS, complete_l2)
+    star4C, star5C, star6C = items[0][1], items[1][1], items[2][1]
+
+def run_game_logic_level3():
+    global level3, star7C, star8C, star9C
+    items = [[starSprite7, star7C], [starSprite8, star8C], [starSprite9, star9C]]
+
+    def complete_l3():
+        global level3
+        level3 = True
+
+    step_level(walls_level3, items, LEVEL_3_MONSTERS, complete_l3)
+    star7C, star8C, star9C = items[0][1], items[1][1], items[2][1]
 
 # --- MENU HANDLERS ---
 def handle_main_menu_input():
@@ -425,126 +655,7 @@ def draw_game_over():
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
-# --- GAME LOOP LOGIC ---
-def run_game_logic():
-    global immune, immune_start, cooldown_end, PlayerSprite, current_state
-    global star1C, star2C, star3C, reveal_active, reveal_start, reveal_cooldown_end, last_reveal_source
-
-    thumby.display.fill(0)
-
-    now = time.ticks_ms()
-    ready = not immune and time.ticks_diff(now, cooldown_end) >= 0
-
-    clap_triggered = poll_bridge_events(now)
-    cloak_held = thumby.buttonB.pressed() or serial_shade_active
-    cloak_just_pressed = thumby.buttonB.justPressed() or (serial_shade_active and not immune)
-
-    if cloak_just_pressed and ready:
-        immune = True
-        immune_start = now
-
-    if immune and (not cloak_held or time.ticks_diff(now, immune_start) >= IMMUNE_DURATION):
-        immune = False
-        cooldown_end = time.ticks_add(now, IMMUNE_COOLDOWN)
-
-    button_reveal = thumby.buttonA.justPressed() if hasattr(thumby.buttonA, "justPressed") else thumby.buttonA.pressed()
-    if not reveal_active and time.ticks_diff(now, reveal_cooldown_end) >= 0:
-        if clap_triggered:
-            reveal_active = True
-            reveal_start = now
-            last_reveal_source = "CLAP"
-        elif button_reveal:
-            reveal_active = True
-            reveal_start = now
-            last_reveal_source = "BTN"
-
-    if reveal_active and time.ticks_diff(now, reveal_start) >= REVEAL_DURATION:
-        reveal_active = False
-        reveal_cooldown_end = time.ticks_add(now, REVEAL_COOLDOWN)
-
-    joy_dx, joy_dy = get_secondary_joystick_dir()
-    move_left = thumby.buttonL.pressed() or (joy_dx < 0)
-    move_right = thumby.buttonR.pressed() or (joy_dx > 0)
-    move_up = thumby.buttonU.pressed() or (joy_dy < 0)
-    move_down = thumby.buttonD.pressed() or (joy_dy > 0)
-
-    if move_left and PlayerSprite.x > -1:
-        newx = PlayerSprite.x - move_speed
-        if not checkWall(newx, PlayerSprite.y, walls):
-            PlayerSprite = thumby.Sprite(7, 7, Playerleft, PlayerSprite.x, PlayerSprite.y, key=0)
-            PlayerSprite.x = newx
-
-    if move_right and PlayerSprite.x < 65:
-        newx = PlayerSprite.x + move_speed
-        if not checkWall(newx, PlayerSprite.y, walls):
-            PlayerSprite = thumby.Sprite(7, 7, Playerright, PlayerSprite.x, PlayerSprite.y, key=0)
-            PlayerSprite.x = newx
-
-    if move_up and PlayerSprite.y > -1:
-        newy = PlayerSprite.y - move_speed
-        if not checkWall(PlayerSprite.x, newy, walls):
-            PlayerSprite = thumby.Sprite(7, 7, Playerup, PlayerSprite.x, PlayerSprite.y, key=0)
-            PlayerSprite.y = newy
-
-    if move_down and PlayerSprite.y < 33:
-        newy = PlayerSprite.y + move_speed
-        if not checkWall(PlayerSprite.x, newy, walls):
-            PlayerSprite = thumby.Sprite(7, 7, Playerdown, PlayerSprite.x, PlayerSprite.y, key=0)
-            PlayerSprite.y = newy
-
-    # Draw maze walls, player, stars, and monsters
-    thumby.display.drawSprite(wall1Sprite)
-    thumby.display.drawSprite(wall2Sprite)
-    thumby.display.drawSprite(wall3Sprite)
-    thumby.display.drawSprite(PlayerSprite)
-
-    if collect_stars(PlayerSprite, starSprite1):
-        star1C = True
-    if not star1C:
-        thumby.display.drawSprite(starSprite1)
-
-    if collect_stars(PlayerSprite, starSprite2):
-        star2C = True
-    if not star2C:
-        thumby.display.drawSprite(starSprite2)
-
-    if collect_stars(PlayerSprite, starSprite3):
-        star3C = True
-    if not star3C:
-        thumby.display.drawSprite(starSprite3)
-
-    for monster in monsters:
-        monster.update()
-        thumby.display.drawSprite(monster.sprite)
-
-    checkMonsterHit()
-
-    # Apply circular vision mask over the maze
-    center_x = int(PlayerSprite.x) + 3
-    center_y = int(PlayerSprite.y) + 3
-    sight_radius = visibility_radii[visibility_index]
-    if reveal_active:
-        sight_radius += REVEAL_BOOST_RADIUS
-    apply_vision_circle(center_x, center_y, sight_radius)
-
-    # Draw persistent HUD: heartSprite (health) + immunity/cooldown bar
-    hearts()
-
-    if immune:
-        remaining = IMMUNE_DURATION - time.ticks_diff(now, immune_start)
-        if remaining > 1000 or (remaining // 100) % 2 == 0:
-            thumby.display.drawRectangle(int(PlayerSprite.x) - 1, int(PlayerSprite.y) - 1, 9, 9, 1)
-        thumby.display.drawLine(0, 0, remaining * BAR_WIDTH // IMMUNE_DURATION, 0, 1)
-    elif time.ticks_diff(now, cooldown_end) < 0:
-        waited = IMMUNE_COOLDOWN - time.ticks_diff(cooldown_end, now)
-        for x in range(0, waited * BAR_WIDTH // IMMUNE_COOLDOWN, 2):
-            thumby.display.setPixel(x, 0, 1)
-    else:
-        thumby.display.drawFilledRectangle(BAR_WIDTH - 2, 0, 2, 2, 1)
-
-    thumby.display.update()
-
-# --- MASTER LOOP ---
+# --- MASTER APPLICATION CONTROLLER LOOP ---
 while True:
     if current_state == STATE_MAIN_MENU:
         handle_main_menu_input()
@@ -556,7 +667,12 @@ while True:
         handle_settings_input()
         draw_settings()
     elif current_state == STATE_PLAYING:
-        run_game_logic()
+        if not level1 and not level2 and not level3:
+            run_game_logic_level1()
+        elif level1 and not level2 and not level3:
+            run_game_logic_level2()
+        elif level1 and level2 and not level3:
+            run_game_logic_level3()
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
