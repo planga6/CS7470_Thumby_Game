@@ -199,14 +199,14 @@ def hearts():
     thumby.display.drawSprite(heartSprite)
 
 # --- MONSTERS ---
-class WaveMonster:
-    def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir, t):
+class HorizontalMovingMonster:
+    def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir):
         self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
         self.min_x, self.max_x = min_x, max_x
         self.x, self.y = x, y
         self.speed = speed
-        self.dir = dir
-        self.t = t
+        self.dir = dir  # 1 is right, -1 is left
+        self.t = 0
 
     def update(self):
         self.x += self.dir * self.speed
@@ -220,14 +220,15 @@ class WaveMonster:
         self.sprite.mirrorX = (self.dir == 1)
         self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 3 + self.y)
 
-class VerticalMonster:
-    def __init__(self, sprite_bytearray, min_y, max_y, x, y, speed, dir, t):
-        self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
-        self.min_y, self.max_y = min_y, max_y
+class VerticalMovingMonster:
+    def __init__(self, sprite_bytearray, min_y, max_y, x, y, speed, dir):
+        self.sprite = thumby.Sprite(
+                    7, 7, sprite_bytearray, x, y, key=0)
+        self.min_y, self.max_y = min_y, max_y # top and bottom boundaries
         self.x, self.y = x, y
         self.speed = speed
-        self.dir = dir
-        self.t = t
+        self.dir = dir  # 1 is top, -1 is bottom
+        self.t = 0
 
     def update(self):
         self.y += self.dir * self.speed
@@ -244,13 +245,13 @@ MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
 MONSTER_BYTE_ARRAY_2 = bytearray([12, 14, 127, 58, 63, 56, 124])
 MONSTER_BYTE_ARRAY_3 = bytearray([18, 41, 125, 62, 109, 57, 18])
 
-LEVEL_1_MONSTERS = [
-    VerticalMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.1, 1, 0),
-    WaveMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, 1, 0),
-    WaveMonster(MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.1, -1, 0)
-]
-LEVEL_2_MONSTERS = []
-LEVEL_3_MONSTERS = []
+LEVEL_1_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.2, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 4, 0.1, -1), HorizontalMovingMonster(
+    MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.1, -1)]
+LEVEL_2_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 5, 25, 60, 15, 0.1, 1), HorizontalMovingMonster(
+    MONSTER_BYTE_ARRAY_2, 10, 40, 12, 6, 0.1, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 35, 30, 25, 0.05, -1)]
+LEVEL_3_MONSTERS = [VerticalMovingMonster(
+    MONSTER_BYTE_ARRAY_3, 5, 30, 5, 20, 0.2, 1), VerticalMovingMonster(
+    MONSTER_BYTE_ARRAY_3, 15, 30, 25, 20, 0.1, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 50, 40, 5, 0.1, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY_2, 40, 65, 50, 25, 0.2, 1)]
 
 # --- MONSTER COLLISION & RESET ---
 HIT_GRACE = 1500
