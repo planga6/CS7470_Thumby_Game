@@ -32,6 +32,12 @@ bool covered = false;
 unsigned long changeSince = 0;
 unsigned long lastSample = 0;
 
+// Clap sensor wiring: 5V -> VCC, GND -> GND, D2 -> DO
+const int CLAP_PIN = 2;
+const unsigned long CLAP_DEBOUNCE_MS = 180;
+int lastClapState = LOW;
+unsigned long lastClapTime = 0;
+
 int direction(int reading, int center, bool invert) {
     int delta = reading - center;
     int dir = 0;
@@ -123,13 +129,33 @@ void ldrUpdate() {
     }
 }
 
+void clapSetup() {
+    pinMode(CLAP_PIN, INPUT);
+    lastClapState = digitalRead(CLAP_PIN);
+}
+
+void clapUpdate() {
+    int state = digitalRead(CLAP_PIN);
+    unsigned long now = millis();
+
+    if (state == HIGH && lastClapState == LOW) {
+        if (now - lastClapTime >= CLAP_DEBOUNCE_MS) {
+            lastClapTime = now;
+            Serial.println("CLAP");
+        }
+    }
+    lastClapState = state;
+}
+
 void setup() {
     Serial.begin(115200);
     joystickSetup();
     ldrSetup();
+    clapSetup();
 }
 
 void loop() {
     ldrUpdate();
     joystickUpdate();
+    clapUpdate();
 }
