@@ -221,6 +221,35 @@ def hearts():
     thumby.display.drawFilledRectangle(63, 30, 9, 9, 0)
     thumby.display.drawSprite(heartSprite)
 
+difficulty = 'medium'
+monster_speed = 0.05
+
+def dynamic_difficulty():
+    global difficulty,monster_speed,heartctr,REVEAL_DURATION,REVEAL_BOOST_RADIUS
+
+    #set difficulty based on heart count
+
+    if heartctr in [0,1]:
+        difficulty = 'hard'
+    if heartctr in [2,3]:
+        difficulty = 'medium'
+    if heartctr in [4,5,6,7]:
+        difficulty = 'easy'
+    
+    if difficulty == 'hard':
+        monster_speed = 0.08
+        REVEAL_DURATION = 2000
+        REVEAL_BOOST_RADIUS = 10 
+    if difficulty == 'medium':
+        monster_speed = 0.05
+        REVEAL_DURATION = 2500 
+        REVEAL_BOOST_RADIUS = 14  
+    if difficulty == 'easy':
+        monster_speed = 0.01
+        REVEAL_DURATION = 5000 
+        REVEAL_BOOST_RADIUS = 20  
+
+
 class HorizontalMovingMonster:
     def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir):
         self.sprite = thumby.Sprite(7, 7, sprite_bytearray, x, y, key=0)
@@ -259,16 +288,17 @@ class VerticalMovingMonster:
             self.y, self.dir = self.min_y, 1
         self.sprite.x, self.sprite.y = self.x, int(math.sin(self.t) * 2 + self.y)
 
+
 MONSTER_BYTE_ARRAY = bytearray([177, 109, 62, 60, 62, 109, 177])
 MONSTER_BYTE_ARRAY_2 = bytearray([12, 14, 127, 58, 63, 56, 124])
 MONSTER_BYTE_ARRAY_3 = bytearray([18, 41, 125, 62, 109, 57, 18])
-LEVEL_1_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, 0.05, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 6, 0.05, -1), HorizontalMovingMonster(
-    MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, 0.05, -1)]
-LEVEL_2_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 5, 25, 60, 15, 0.05, 1), HorizontalMovingMonster(
-    MONSTER_BYTE_ARRAY_2, 10, 40, 12, 6, 0.05, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 35, 30, 25, 0.05, -1)]
+LEVEL_1_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 1, 25, 3, 13, monster_speed, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 15, 40, 28, 6, monster_speed, -1), HorizontalMovingMonster(
+    MONSTER_BYTE_ARRAY_2, 30, 50, 40, 30, monster_speed, -1)]
+LEVEL_2_MONSTERS = [VerticalMovingMonster(MONSTER_BYTE_ARRAY_3, 5, 25, 60, 15, monster_speed, 1), HorizontalMovingMonster(
+    MONSTER_BYTE_ARRAY_2, 10, 40, 12, 6, monster_speed, 1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 35, 30, 25, monster_speed, -1)]
 LEVEL_3_MONSTERS = [VerticalMovingMonster(
-    MONSTER_BYTE_ARRAY_3, 5, 30, 5, 20, 0.05, 1), VerticalMovingMonster(
-    MONSTER_BYTE_ARRAY_3, 15, 30, 25, 20, 0.05, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 50, 40, 5, 0.05, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY_2, 40, 65, 50, 25, 0.05, 1)]
+    MONSTER_BYTE_ARRAY_3, 5, 30, 5, 20, monster_speed, 1), VerticalMovingMonster(
+    MONSTER_BYTE_ARRAY_3, 15, 30, 25, 20, monster_speed, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY, 30, 50, 40, 5, monster_speed, -1), HorizontalMovingMonster(MONSTER_BYTE_ARRAY_2, 40, 65, 50, 25, monster_speed, 1)]
 
 HIT_GRACE = 1500
 hit_grace_end = time.ticks_ms()
@@ -290,6 +320,8 @@ def resetGame():
     level1 = level2 = level3 = False
     reveal_active = False
     last_reveal_source = "NONE"
+    difficulty = 'medium'
+    monster_speed = 0.05
 
 def checkMonsterHit(monsters):
     global heartctr, hit_grace_end, current_state
@@ -303,6 +335,7 @@ def checkMonsterHit(monsters):
         if heartctr >= 7:
             resetGame()
             current_state = STATE_GAME_OVER
+    dynamic_difficulty()
 
 # --- BRIDGE, SOUND SENSOR & JOYSTICK HELPERS ---
 def poll_bridge_events(now):
@@ -555,7 +588,7 @@ def run_game_logic_level2():
 
     def complete_l2():
         global level2
-        level2 = True
+        level2 = True               
         PlayerSprite.x = -1
         PlayerSprite.y = 33
 
