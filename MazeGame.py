@@ -206,10 +206,15 @@ def collect_stars(player, star):
     return False
 
 fullheart = bytearray([14, 31, 62, 124, 62, 31, 14])
-twoheart = bytearray([10, 17, 34, 124, 62, 31, 14])
-oneheart = bytearray([10, 17, 34, 68, 34, 31, 14])
-noheart = bytearray([10, 17, 34, 68, 34, 17, 10])
-heartSprite = thumby.Sprite(7, 7, fullheart + twoheart + oneheart + noheart, 64, 31, key=0)
+heart1= bytearray([10,31,62,124,62,31,14])
+heart2 = bytearray([10,17,62,124,62,31,14])
+heart3 = bytearray([10,17,34,124,62,31,14])
+heart4 = bytearray([10,17,34,68,62,31,14])
+heart5 = bytearray([10,17,34,68,34,31,14])
+heart6 = bytearray([10,17,34,68,34,17,14])
+heart7= bytearray([10,17,34,68,34,17,10])
+
+heartSprite = thumby.Sprite(7, 7, fullheart + heart1 + heart2 + heart3 + heart4 + heart5 + heart6 + heart7, 64, 31, key=0)
 heartctr = 0
 
 def hearts():
@@ -295,7 +300,7 @@ def checkMonsterHit(monsters):
         heartctr += 1
         heartSprite.setFrame(heartctr)
         hit_grace_end = time.ticks_add(now, HIT_GRACE)
-        if heartctr >= 3:
+        if heartctr >= 7:
             resetGame()
             current_state = STATE_GAME_OVER
 
