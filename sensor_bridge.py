@@ -2,8 +2,8 @@ import csv
 import time
 import serial 
 
-ARDUINO_PORT = "COM4"  
-THUMBY_PORT = "COM5"    
+ARDUINO_PORT = "/dev/cu.usbmodem12201"  
+THUMBY_PORT = "/dev/cu.usbmodem12301"    
 BAUD = 115200
 SKIP = ("RAW", "CAL")   # testing 
 
@@ -11,6 +11,8 @@ SKIP = ("RAW", "CAL")   # testing
 arduino = serial.Serial(ARDUINO_PORT, BAUD, timeout=0)
 thumby = serial.Serial(THUMBY_PORT, BAUD, timeout=0, write_timeout=0.05)
 pending_ldr = None      # last LDR line that couldn't be delivered (retried)
+pending_joy = None      # only the latest joystick state matters
+last_joy_printed = None
 
 
 def read_lines(port, buf):
@@ -27,7 +29,7 @@ def send(line):
         return False
 
 
-print("Arduino is calibrating......keep the sensor uncovered for ~3 seconds...")
+print("Arduino is calibrating: center the joystick and keep the light sensor uncovered.")
 with open("session_log.csv", "a", newline="") as f:
     log = csv.writer(f)
     a_buf, t_buf = b"", b""
@@ -36,6 +38,9 @@ with open("session_log.csv", "a", newline="") as f:
             pending_ldr = None
         a_lines, a_buf = read_lines(arduino, a_buf)
         for line in a_lines:
+            if line.startswith("JOY:"):
+                pending_joy = line
+                continue
             if not line.startswith(SKIP):
                 ok = send(line)
                 if line.startswith("LDR:"):
@@ -45,6 +50,11 @@ with open("session_log.csv", "a", newline="") as f:
                 print("ARDUINO:", line)
             if not line.startswith(("RAW", "JOY:")):
                 log.writerow([round(time.time(), 3), "arduino", line])
+        if pending_joy is not None and send(pending_joy):
+            if pending_joy != last_joy_printed:
+                print("ARDUINO -> THUMBY:", pending_joy)
+                last_joy_printed = pending_joy
+            pending_joy = None
         t_lines, t_buf = read_lines(thumby, t_buf)
         for line in t_lines:
             log.writerow([round(time.time(), 3), "thumby", line])

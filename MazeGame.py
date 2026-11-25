@@ -70,6 +70,10 @@ if sys is not None and uselect is not None and hasattr(sys, "stdin"):
         serial_poll = None
 serial_joy_dx = 0
 serial_joy_dy = 0
+serial_joy_seen = None
+serial_rx = ""
+serial_rx_overflow = False
+JOY_TIMEOUT_MS = 300
 serial_shade_active = False
 prev_serial_shade_active = False
 
@@ -298,16 +302,29 @@ def checkMonsterHit(monsters):
 # --- BRIDGE, SOUND SENSOR & JOYSTICK HELPERS ---
 def poll_bridge_events(now):
     global serial_joy_dx, serial_joy_dy, serial_shade_active
+    global serial_rx, serial_rx_overflow, serial_joy_seen
     global serial_ldr_covered  # PHOTORESISTOR IMMUNITY
     clap_detected = False
     if serial_poll is None:
         return False
     try:
-        while serial_poll.poll(0):
-            line = sys.stdin.readline()
-            if not line:
+        # Read only available characters; a partial line must never stall the game.
+        for _ in range(256):
+            if not serial_poll.poll(0):
                 break
-            msg = line.strip().upper()
+            char = sys.stdin.read(1)
+            if not char:
+                break
+            if char != "\n":
+                if not serial_rx_overflow:
+                    if len(serial_rx) < 64:
+                        serial_rx += char
+                    else:
+                        serial_rx_overflow = True
+                continue
+            msg = serial_rx.strip().upper() if not serial_rx_overflow else ""
+            serial_rx = ""
+            serial_rx_overflow = False
             if not msg:
                 continue
             if msg.startswith("JOY:"):
@@ -318,6 +335,7 @@ def poll_bridge_events(now):
                         vy = int(parts[1].strip())
                         serial_joy_dx = -1 if vx < 0 else (1 if vx > 0 else 0)
                         serial_joy_dy = -1 if vy < 0 else (1 if vy > 0 else 0)
+                        serial_joy_seen = now
                     except ValueError:
                         pass
             elif msg.startswith("SHADE:"):
@@ -337,7 +355,9 @@ def get_secondary_joystick_dir():
     if not joystick_enabled:
         return 0, 0
 
-    dx, dy = serial_joy_dx, serial_joy_dy
+    dx, dy = 0, 0
+    if serial_joy_seen is not None and time.ticks_diff(time.ticks_ms(), serial_joy_seen) <= JOY_TIMEOUT_MS:
+        dx, dy = serial_joy_dx, serial_joy_dy
 
     if joy_adc_x is not None and joy_adc_y is not None:
         try:
@@ -662,6 +682,8 @@ def draw_game_over():
 
 # --- MASTER APPLICATION CONTROLLER LOOP ---
 while True:
+    if current_state != STATE_PLAYING:
+        poll_bridge_events(time.ticks_ms())
     if current_state == STATE_MAIN_MENU:
         handle_main_menu_input()
         draw_main_menu()
