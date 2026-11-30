@@ -23,6 +23,8 @@ STATE_INSTRUCTIONS = 1
 STATE_SETTINGS = 2
 STATE_PLAYING = 3
 STATE_GAME_OVER = 4
+STATE_COMPLETE = 5
+
 current_state = STATE_MAIN_MENU
 level1 = False
 level2 = False
@@ -717,6 +719,24 @@ def draw_game_over():
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
+def handle_game_complete_input():
+    global current_state
+    if thumby.buttonA.pressed():
+        resetGame()
+        current_state = STATE_PLAYING
+        time.sleep(0.2)
+    if thumby.buttonB.pressed():
+        resetGame()
+        current_state = STATE_MAIN_MENU
+        time.sleep(0.2)
+
+def draw_game_complete():
+    thumby.display.fill(0)
+    thumby.display.drawText("YOU WIN!", 10, 1, 1)
+    thumby.display.drawText("A: Retry", 2, 20, 1)
+    thumby.display.drawText("B: Menu", 2, 30, 1)
+    thumby.display.update()
+
 # --- MASTER APPLICATION CONTROLLER LOOP ---
 while True:
     if current_state != STATE_PLAYING:
@@ -740,4 +760,7 @@ while True:
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
+    elif current_state == STATE_COMPLETE:
+        handle_game_complete_input()
+        draw_game_complete()
     time.sleep(0.01)
