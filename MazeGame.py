@@ -143,11 +143,10 @@ star1 = bytearray([68, 44, 62, 31, 62, 44, 68])
 starSprite1 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
 starSprite2 = thumby.Sprite(7, 7, star1, 41, 2, key=0)
 starSprite3 = thumby.Sprite(7, 7, star1, 62, 10, key=0)
-
 starSprite4 = thumby.Sprite(7, 7, star1, 17, 21, key=0)
 starSprite5 = thumby.Sprite(7, 7, star1, 2, 2, key=0)
 starSprite6 = thumby.Sprite(7, 7, star1, 40, 33, key=0)
-starSprite7 = thumby.Sprite(7, 7, star1, 5, 33, key=0)
+starSprite7 = thumby.Sprite(7, 7, star1, 5, 5, key=0)
 starSprite8 = thumby.Sprite(7, 7, star1, 20, 5, key=0)
 starSprite9 = thumby.Sprite(7, 7, star1, 63, 10, key=0)
 
