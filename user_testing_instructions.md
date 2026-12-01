@@ -10,13 +10,13 @@ During this session, you will play 8-Bit Maze, a sensor-augmented maze game deve
 
 You will play the game under the following 4 conditions, which vary by input controls and whether the game dynamically adjusts its difficulty based on player performance:
 
-(1) Button controls without dynamic difficulty (Fixed)
+(1) Button controls without dynamic difficulty (Button + Fixed)
 
-(2) Sensor controls without dynamic difficulty (Fixed)
+(2) Sensor controls without dynamic difficulty (Sensor + Fixed)
 
-(3) Button controls with dynamic difficulty (DDA)
+(3) Button controls with dynamic difficulty (Button + DDA)
 
-(4) Sensor controls with dynamic difficulty (DDA)
+(4) Sensor controls with dynamic difficulty (Sensor + DDA)
 
 The order you will play these conditions will be assigned by your testing administrator. In each condition, you will have 5 minutes to attempt to complete the game. Your objective is to progress as far as possible, so you do not need to complete the game and can retry as many times as needed within the time block.
 
@@ -40,6 +40,15 @@ Participation in this study is voluntary and you may withdraw from the study at 
 
 If you have any questions or concerns, please ask your testing administrator.
 
+## Survey
+
+The following survey contains usability and workload rating questions based on SUS and NASA-TLX. It also asks base information like participant id, game stats (completion time, stars collected, collisions, lives lost, number of ability activations, DDA adjustment events, and whether the maze was completed within the time limit), and additional experience questions.
+
+[Survey link](https://forms.gle/gEjaUDi6kg58eDDZ7)
+
+Sources:
+[NASA-TLX](https://www.nasa.gov/human-systems-integration-division/nasa-task-load-index-tlx), [SUS](https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf)
+
 ## Administrator Notes
 
 Each of the 6 participants will be assigned one of the following based on the partially counterbalanced schedule below:
@@ -52,5 +61,3 @@ Each of the 6 participants will be assigned one of the following based on the pa
 | P4          | 4       | 1       | 2       | 3       |
 | P5          | 1       | 4       | 2       | 3       |
 | P6          | 2       | 3       | 1       | 4       |
-
-TODO: Add survey link with questions, including SUS and NASA-TLX. Include partisipant number, measuring completion time, stars collected, collisions, lives lost, number of ability activations, DDA adjustment events, and whether the maze was completed within the time limit.
