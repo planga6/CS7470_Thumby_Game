@@ -24,11 +24,15 @@ STATE_SETTINGS = 2
 STATE_PLAYING = 3
 STATE_GAME_OVER = 4
 STATE_COMPLETE = 5
+STATE_STATS = 6
 
 current_state = STATE_MAIN_MENU
 level1 = False
 level2 = False
 level3 = False
+
+game_start = 0
+game_time = 0
 
 # --- MENU & SETTINGS VARIABLES ---
 menu_selection = 0
@@ -206,6 +210,8 @@ def collect_stars(player, star):
         return True
     return False
 
+MAX_HEARTS = 7
+hearts_left = MAX_HEARTS
 fullheart = bytearray([14, 31, 62, 124, 62, 31, 14])
 heart1= bytearray([10,31,62,124,62,31,14])
 heart2 = bytearray([10,17,62,124,62,31,14])
@@ -305,7 +311,7 @@ HIT_GRACE = 1500
 hit_grace_end = time.ticks_ms()
 
 def resetGame():
-    global heartctr, immune, immune_source, cooldown_end, hit_grace_end
+    global heartctr, immune, immune_source, cooldown_end, hit_grace_end, game_start, hearts_left, difficulty, monster_speed
     global star1C, star2C, star3C, star4C, star5C, star6C, star7C, star8C, star9C
     global level1, level2, level3, reveal_active, last_reveal_source
     heartctr = 0
@@ -323,6 +329,8 @@ def resetGame():
     last_reveal_source = "NONE"
     difficulty = 'medium'
     monster_speed = 0.05
+    game_start = time.ticks_ms()
+    hearts_left = MAX_HEARTS
 
 def checkMonsterHit(monsters):
     global heartctr, hit_grace_end, current_state
@@ -601,8 +609,11 @@ def run_game_logic_level3():
     items = [[starSprite7, star7C], [starSprite8, star8C], [starSprite9, star9C]]
 
     def complete_l3():
-        global level3
+        global level3, current_state, game_time, heartctr, hearts_left
         level3 = True
+        game_time = time.ticks_diff(time.ticks_ms(), game_start) // 1000 # in seconds
+        current_state = STATE_COMPLETE
+        hearts_left = MAX_HEARTS - heartctr
 
     step_level(walls_level3, items, LEVEL_3_MONSTERS, complete_l3)
     star7C, star8C, star9C = items[0][1], items[1][1], items[2][1]
@@ -723,7 +734,7 @@ def handle_game_complete_input():
     global current_state
     if thumby.buttonA.pressed():
         resetGame()
-        current_state = STATE_PLAYING
+        current_state = STATE_STATS
         time.sleep(0.2)
     if thumby.buttonB.pressed():
         resetGame()
@@ -733,7 +744,23 @@ def handle_game_complete_input():
 def draw_game_complete():
     thumby.display.fill(0)
     thumby.display.drawText("YOU WIN!", 10, 1, 1)
-    thumby.display.drawText("A: Retry", 2, 20, 1)
+    thumby.display.drawText("A: Stats", 2, 20, 1)
+    thumby.display.drawText("B: Menu", 2, 30, 1)
+    thumby.display.update()
+
+
+def handle_game_stats_input():
+    global current_state
+    if thumby.buttonB.pressed():
+        resetGame()
+        current_state = STATE_MAIN_MENU
+        time.sleep(0.2)
+
+def draw_game_stats():
+    thumby.display.fill(0)
+    thumby.display.drawText("STATS", 10, 1, 1)
+    thumby.display.drawText("Time:" + str(game_time) + "s", 2, 11, 1)
+    thumby.display.drawText("Hearts:" + str(hearts_left) + "/" + str(MAX_HEARTS), 2, 20, 1)
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
@@ -763,4 +790,7 @@ while True:
     elif current_state == STATE_COMPLETE:
         handle_game_complete_input()
         draw_game_complete()
+    elif current_state == STATE_STATS:
+        handle_game_stats_input()
+        draw_game_stats()
     time.sleep(0.01)
