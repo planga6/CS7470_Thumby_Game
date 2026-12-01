@@ -23,7 +23,7 @@ STATE_INSTRUCTIONS = 1
 STATE_SETTINGS = 2
 STATE_PLAYING = 3
 STATE_GAME_OVER = 4
-STATE_COMPLETE = 5
+STATE_WIN = 5
 STATE_STATS = 6
 
 current_state = STATE_MAIN_MENU
@@ -610,7 +610,7 @@ def run_game_logic_level3():
         global level3, current_state, game_time, heartctr
         level3 = True
         game_time = time.ticks_diff(time.ticks_ms(), game_start) // 1000 # in seconds
-        current_state = STATE_COMPLETE
+        current_state = STATE_WIN
 
     step_level(walls_level3, items, LEVEL_3_MONSTERS, complete_l3)
     star7C, star8C, star9C = items[0][1], items[1][1], items[2][1]
@@ -783,7 +783,7 @@ while True:
     elif current_state == STATE_GAME_OVER:
         handle_game_over_input()
         draw_game_over()
-    elif current_state == STATE_COMPLETE:
+    elif current_state == STATE_WIN:
         handle_game_complete_input()
         draw_game_complete()
     elif current_state == STATE_STATS:
