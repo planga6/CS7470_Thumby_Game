@@ -42,6 +42,7 @@ visibility_radii = [10, 14, 20]
 visibility_index = 1
 sound_reveal_enabled = True
 joystick_enabled = True
+dynamic_difficulty_enabled = True
 instruction_lines = [
     "-- GOAL --",
     "3stars+exit",
@@ -231,29 +232,30 @@ difficulty = 'medium'
 monster_speed = 0.05
 
 def dynamic_difficulty():
-    global difficulty,monster_speed,heartctr,REVEAL_DURATION,REVEAL_BOOST_RADIUS
+    global difficulty,monster_speed,heartctr,REVEAL_DURATION,REVEAL_BOOST_RADIUS, dynamic_difficulty_enabled
 
     #set difficulty based on heart count
+    if dynamic_difficulty_enabled:
 
-    if heartctr in [0,1]:
-        difficulty = 'hard'
-    if heartctr in [2,3]:
-        difficulty = 'medium'
-    if heartctr in [4,5,6,7]:
-        difficulty = 'easy'
-    
-    if difficulty == 'hard':
-        monster_speed = 0.08
-        REVEAL_DURATION = 2000
-        REVEAL_BOOST_RADIUS = 10 
-    if difficulty == 'medium':
-        monster_speed = 0.05
-        REVEAL_DURATION = 2500 
-        REVEAL_BOOST_RADIUS = 14  
-    if difficulty == 'easy':
-        monster_speed = 0.01
-        REVEAL_DURATION = 5000 
-        REVEAL_BOOST_RADIUS = 20  
+        if heartctr in [0,1]:
+            difficulty = 'hard'
+        if heartctr in [2,3]:
+            difficulty = 'medium'
+        if heartctr in [4,5,6,7]:
+            difficulty = 'easy'
+        
+        if difficulty == 'hard':
+            monster_speed = 0.08
+            REVEAL_DURATION = 2000
+            REVEAL_BOOST_RADIUS = 10 
+        if difficulty == 'medium':
+            monster_speed = 0.05
+            REVEAL_DURATION = 2500 
+            REVEAL_BOOST_RADIUS = 14  
+        if difficulty == 'easy':
+            monster_speed = 0.01
+            REVEAL_DURATION = 5000 
+            REVEAL_BOOST_RADIUS = 20  
 
 
 class HorizontalMovingMonster:
@@ -671,13 +673,13 @@ def draw_instructions():
     thumby.display.update()
 
 def handle_settings_input():
-    global current_state, settings_selection, visibility_index, sound_reveal_enabled, joystick_enabled
+    global current_state, settings_selection, visibility_index, sound_reveal_enabled, joystick_enabled, dynamic_difficulty_enabled
 
     if thumby.buttonU.pressed():
         settings_selection = max(0, settings_selection - 1)
         time.sleep(0.15)
     if thumby.buttonD.pressed():
-        settings_selection = min(2, settings_selection + 1)
+        settings_selection = min(3, settings_selection + 1)
         time.sleep(0.15)
 
     if thumby.buttonL.pressed() or thumby.buttonR.pressed():
@@ -688,6 +690,9 @@ def handle_settings_input():
             sound_reveal_enabled = not sound_reveal_enabled
         elif settings_selection == 2:
             joystick_enabled = not joystick_enabled
+        elif settings_selection == 3:
+            dynamic_difficulty_enabled = not dynamic_difficulty_enabled
+            dynamic_difficulty()
         time.sleep(0.2)
 
     if thumby.buttonB.pressed():
@@ -699,14 +704,18 @@ def draw_settings():
     p0 = ">" if settings_selection == 0 else " "
     p1 = ">" if settings_selection == 1 else " "
     p2 = ">" if settings_selection == 2 else " "
+    p3 = ">" if settings_selection == 3 else " "
 
     clap_str = "ON" if sound_reveal_enabled else "OFF"
     joy_str = "ON" if joystick_enabled else "OFF"
+    difficulty_str = "ON" if dynamic_difficulty_enabled else "OFF"
 
-    thumby.display.drawText(f"{p0}Vis:{visibility_levels[visibility_index]}", 2, 1, 1)
-    thumby.display.drawText(f"{p1}Clap:{clap_str}", 2, 11, 1)
-    thumby.display.drawText(f"{p2}Joy:{joy_str}", 2, 21, 1)
-    thumby.display.drawText("L/R:Chg B:Bk", 2, 31, 1)
+
+    thumby.display.drawText(f"{p0}Vis:{visibility_levels[visibility_index]}", 0, 0, 1)
+    thumby.display.drawText(f"{p1}Clap:{clap_str}", 0, 8, 1)
+    thumby.display.drawText(f"{p2}Joy:{joy_str}", 0, 16, 1)
+    thumby.display.drawText(f"{p3}DynDiff:{difficulty_str}", 0, 24, 1)
+    thumby.display.drawText("L/R:Chg B:Bk", 0, 32, 1)
     thumby.display.update()
 
 def handle_game_over_input():
