@@ -260,6 +260,11 @@ def dynamic_difficulty():
             REVEAL_DURATION = 5000 
             REVEAL_BOOST_RADIUS = 20  
 
+    #updating monster speeds
+    for monsters in (LEVEL_1_MONSTERS, LEVEL_2_MONSTERS, LEVEL_3_MONSTERS):
+        for monster in monsters:
+            monster.speed = monster_speed
+
 
 class HorizontalMovingMonster:
     def __init__(self, sprite_bytearray, min_x, max_x, x, y, speed, dir):
