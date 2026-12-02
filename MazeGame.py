@@ -336,8 +336,13 @@ def resetGame():
     monster_speed = 0.05
     game_start = time.ticks_ms()
 
+def update_game_time():
+    global game_time
+    game_time = time.ticks_diff(
+                    time.ticks_ms(), game_start) // 1000  # in seconds
+
 def checkMonsterHit(monsters):
-    global heartctr, hit_grace_end, current_state
+    global heartctr, hit_grace_end, current_state, game_time
     now = time.ticks_ms()
     if immune or time.ticks_diff(hit_grace_end, now) > 0:
         return
@@ -346,7 +351,7 @@ def checkMonsterHit(monsters):
         heartSprite.setFrame(heartctr)
         hit_grace_end = time.ticks_add(now, HIT_GRACE)
         if heartctr >= 7:
-            resetGame()
+            update_game_time()
             current_state = STATE_GAME_OVER
     dynamic_difficulty()
 
@@ -614,9 +619,9 @@ def run_game_logic_level3():
     items = [[starSprite7, star7C], [starSprite8, star8C], [starSprite9, star9C]]
 
     def complete_l3():
-        global level3, current_state, game_time, heartctr
+        global level3, current_state, heartctr
         level3 = True
-        game_time = time.ticks_diff(time.ticks_ms(), game_start) // 1000 # in seconds
+        update_game_time()
         current_state = STATE_WIN
 
     step_level(walls_level3, items, LEVEL_3_MONSTERS, complete_l3)
@@ -726,8 +731,7 @@ def draw_settings():
 def handle_game_over_input():
     global current_state
     if thumby.buttonA.pressed():
-        resetGame()
-        current_state = STATE_PLAYING
+        current_state = STATE_STATS
         time.sleep(0.2)
     if thumby.buttonB.pressed():
         resetGame()
@@ -737,7 +741,7 @@ def handle_game_over_input():
 def draw_game_over():
     thumby.display.fill(0)
     thumby.display.drawText("GAME OVER", 10, 1, 1)
-    thumby.display.drawText("A: Retry", 2, 20, 1)
+    thumby.display.drawText("A: Stats", 2, 20, 1)
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
 
@@ -757,7 +761,6 @@ def draw_game_complete():
     thumby.display.drawText("A: Stats", 2, 20, 1)
     thumby.display.drawText("B: Menu", 2, 30, 1)
     thumby.display.update()
-
 
 def handle_game_stats_input():
     global current_state
