@@ -28,7 +28,7 @@ In the button conditions, maze illumination reveal is triggered by pressing Thum
 
 Before each condition, you will get the chance to complete a brief practice round to familiarize yourself with the relevant controls.
 
-Before each sensor-based condition, you will complete a short trigger check consisting of 3clap attempts to test the maze illumination reveal and 3 shading attempts to test temporary immunity. This check helps establish whether the intended physical actions are correctly recognized by the sensors.
+Before each sensor-based condition, you will complete a short trigger check consisting of 3 clap attempts to test the maze illumination reveal and 3 shading attempts to test temporary immunity. This check helps establish whether the intended physical actions are correctly recognized by the sensors.
 
 After each condition, you will complete a brief survey, including some short-answer questions about you gameplay experience, usability ratings based on the System Usability Scale (SUS), workload ratings based on the NASA Task Load Index (NASA-TLX).
 
@@ -42,12 +42,12 @@ If you have any questions or concerns, please ask your testing administrator.
 
 ## Survey
 
-The following survey contains usability and workload rating questions based on SUS and NASA-TLX. It also asks base information like participant id, game stats (completion time, stars collected, collisions, lives lost, number of ability activations, DDA adjustment events, and whether the maze was completed within the time limit), and additional experience questions.
+The following survey contains usability and workload rating questions based on SUS and NASA-TLX. It also asks for base information like participant id, game stats (time, stars collected, monster hits), and experience reflection.
 
 [Survey link](https://forms.gle/gEjaUDi6kg58eDDZ7)
 
 Sources:
-[NASA-TLX](https://www.nasa.gov/human-systems-integration-division/nasa-task-load-index-tlx), [SUS](https://digital.ahrq.gov/sites/default/files/docs/survey/systemusabilityscale%2528sus%2529_comp%255B1%255D.pdf)
+[NASA-TLX](https://www.nasa.gov/human-systems-integration-division/nasa-task-load-index-tlx), [SUS](https://www.researchgate.net/publication/228593520_SUS_A_quick_and_dirty_usability_scale)
 
 ## Administrator Notes
 
