@@ -157,6 +157,9 @@ starSprite7 = thumby.Sprite(7, 7, star1, 5, 5, key=0)
 starSprite8 = thumby.Sprite(7, 7, star1, 20, 5, key=0)
 starSprite9 = thumby.Sprite(7, 7, star1, 63, 10, key=0)
 
+MAX_STARS = 9
+starctr = 0
+
 # --- LEVEL 1 WALLS ---
 wall1 = bytearray([255, 255, 255, 255, 15, 15])
 wall1Sprite = thumby.Sprite(2, 20, wall1, 25, 20, key=0)
@@ -313,7 +316,7 @@ hit_grace_end = time.ticks_ms()
 
 def resetGame():
     global heartctr, immune, immune_source, cooldown_end, hit_grace_end, game_start, difficulty, monster_speed
-    global star1C, star2C, star3C, star4C, star5C, star6C, star7C, star8C, star9C
+    global star1C, star2C, star3C, star4C, star5C, star6C, star7C, star8C, star9C, starctr
     global level1, level2, level3, reveal_active, last_reveal_source
     heartctr = 0
     heartSprite.setFrame(0)
@@ -325,6 +328,7 @@ def resetGame():
     star1C = star2C = star3C = False
     star4C = star5C = star6C = False
     star7C = star8C = star9C = False
+    starctr = 0
     level1 = level2 = level3 = False
     reveal_active = False
     last_reveal_source = "NONE"
@@ -452,7 +456,7 @@ def apply_vision_circle(cx, cy, radius):
             thumby.display.drawLine(max(0, right_start), y, 71, y, 0)
 
 def step_level(walls, stars_and_flags, monsters, on_complete):
-    global immune, immune_source, immune_start, cooldown_end, PlayerSprite
+    global immune, immune_source, immune_start, cooldown_end, PlayerSprite, starctr
     global prev_serial_shade_active, reveal_active, reveal_start, reveal_cooldown_end, last_reveal_source
 
     thumby.display.fill(0)
@@ -539,8 +543,9 @@ def step_level(walls, stars_and_flags, monsters, on_complete):
 
     all_collected = True
     for idx, (star_sprite, collected) in enumerate(stars_and_flags):
-        if collect_stars(PlayerSprite, star_sprite):
+        if not collected and collect_stars(PlayerSprite, star_sprite):
             collected = True
+            starctr += 1
             stars_and_flags[idx] = (star_sprite, True)
         if not collected:
             thumby.display.drawSprite(star_sprite)
@@ -763,10 +768,11 @@ def handle_game_stats_input():
 
 def draw_game_stats():
     thumby.display.fill(0)
-    thumby.display.drawText("STATS", 20, 1, 1)
-    thumby.display.drawText("Time: " + str(game_time) + "s", 2, 11, 1)
-    thumby.display.drawText("Hits: " + str(heartctr) + "/" + str(MAX_HEARTS), 2, 20, 1)
-    thumby.display.drawText("B: Menu", 2, 30, 1)
+    thumby.display.drawText("STATS", 21, 0, 1)
+    thumby.display.drawText("Time: " + str(game_time) + "s", 2, 8, 1)
+    thumby.display.drawText("Hits: " + str(heartctr) + "/" + str(MAX_HEARTS), 2, 16, 1)
+    thumby.display.drawText("Stars: " + str(starctr) + "/" + str(MAX_STARS), 2, 24, 1)
+    thumby.display.drawText("B: Menu", 2, 32, 1)
     thumby.display.update()
 
 # --- MASTER APPLICATION CONTROLLER LOOP ---
