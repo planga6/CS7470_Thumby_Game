@@ -18,7 +18,7 @@ You will play the game under the following 4 conditions, which vary by input con
 
 (4) Sensor controls with dynamic difficulty (Sensor + DDA)
 
-The order you will play these conditions will be assigned by your testing administrator. In each condition, you will have 5 minutes to attempt to complete the game. Your objective is to progress as far as possible, so you do not need to complete the game and can retry as many times as needed within the time block.
+The order you will play these conditions will be assigned by your testing administrator. In each condition, you will attempt to complete the game. Your objective is to progress as far as possible.
 
 ## Controls
 
